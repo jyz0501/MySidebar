@@ -2,87 +2,126 @@ package com.qianxian.MySidebar
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.service.OnboardingController
 import com.qianxian.MySidebar.service.ServiceBridge
 import com.qianxian.MySidebar.service.ServiceController
-import com.qianxian.MySidebar.ui.settings.SettingsApp
-import com.qianxian.MySidebar.ui.settings.SettingsPage
 import com.qianxian.MySidebar.ui.theme.MySidebarTheme
+import com.qianxian.MySidebar.ui.theme.Purple
+import com.qianxian.MySidebar.ui.theme.TextPrimary
+import com.qianxian.MySidebar.ui.theme.TextSecondary
 import com.qianxian.MySidebar.util.Permissions
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
 
+/**
+ * 桌面图标入口：仅负责权限引导，权限就绪后拉起服务与悬浮设置窗，随后结束自身。
+ * 日常设置入口统一由通知栏 / 侧边栏触发，不再停留在全屏设置页。
+ */
 class MainActivity : ComponentActivity() {
-
-    companion object {
-        const val EXTRA_OPEN_PICKER = "com.qianxian.MySidebar.extra.OPEN_PICKER"
-    }
-
-    /** 从侧边栏「添加应用」跳转而来时跳过首次演示，避免打断用户当前操作。 */
-    private var skipOnboarding = false
 
     private val notificationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) toast("未授予通知权限，前台服务通知可能不显示")
+        openFloatingSettings()
     }
+
+    private val overlayLauncher: ActivityResultLauncher<Intent> = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { tryOpenFloatingSettings() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val openPicker = intent?.getBooleanExtra(EXTRA_OPEN_PICKER, false) == true
-        skipOnboarding = openPicker
-        setContent {
-            MySidebarTheme {
-                SettingsApp(
-                    startPage = if (openPicker) SettingsPage.Icons else SettingsPage.Home,
-                    openPicker = openPicker
-                )
-            }
-        }
-        if (!Permissions.notificationPermissionGranted(this)) {
-            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                if (!skipOnboarding) OnboardingController.play(this@MainActivity)
-                try {
-                    awaitCancellation()
-                } finally {
-                    OnboardingController.cancel()
-                }
-            }
-        }
+        setContent { MySidebarTheme { PermissionGuide { requestOverlay() } } }
+        tryOpenFloatingSettings()
     }
 
     override fun onResume() {
         super.onResume()
-        ServiceBridge.hostInForeground.value = true
+        tryOpenFloatingSettings()
+    }
+
+    private fun tryOpenFloatingSettings() {
+        if (!Permissions.canDrawOverlays(this)) return
+        if (!Permissions.notificationPermissionGranted(this)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            return
+        }
+        openFloatingSettings()
+    }
+
+    private fun openFloatingSettings() {
+        if (!Permissions.canDrawOverlays(this)) return
         ServiceController.sync(this)
-        ServiceBridge.sync()
+        ServiceBridge.hostInForeground.value = true
+        ServiceController.openSettings(this)
+        OnboardingController.play(this)
+        finish()
     }
 
-    override fun onPause() {
-        ServiceBridge.hostInForeground.value = false
-        super.onPause()
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        skipOnboarding = intent.getBooleanExtra(EXTRA_OPEN_PICKER, false)
-        if (skipOnboarding) recreate()
+    private fun requestOverlay() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { overlayLauncher.launch(intent) }
     }
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun PermissionGuide(onGrant: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFF121212), Color(0xFF161226), Color(0xFF101018)))
+            )
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("轻边栏", color = TextPrimary, fontSize = 22.sp)
+        Text(
+            "需要悬浮窗权限才能在任意界面显示设置面板",
+            color = TextSecondary, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 18.dp)
+        )
+        Text(
+            "授予权限",
+            color = Color.White, fontSize = 14.sp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(Purple)
+                .clickable(onClick = onGrant)
+                .padding(horizontal = 28.dp, vertical = 10.dp)
+        )
     }
 }

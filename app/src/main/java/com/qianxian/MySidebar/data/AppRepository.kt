@@ -25,30 +25,62 @@ class AppRepository(private val context: Context) {
 
     suspend fun loadLaunchableApps(): List<AppInfo> = withContext(Dispatchers.IO) {
         val pm = packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        // 遍历全部已安装应用，再逐包查其是否含 LAUNCHER 入口。
-        // 关键：对每个包 intent.setPackage(pkg) 后查询，Android 视其为“显式指定包名”，
-        // 不再受包可见性（Package Visibility）限制，能完整列出设备上的可启动应用，
-        // 避免 queryIntentActivities 直接查询时被过滤导致数量不全、搜索不到。
-        pm.getInstalledApplications(PackageManager.MATCH_ALL)
-            .filter { appInfo ->
-                if (appInfo.packageName == context.packageName) return@filter false
-                intent.setPackage(appInfo.packageName)
-                pm.queryIntentActivities(intent, 0).isNotEmpty()
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val result = LinkedHashMap<String, AppInfo>()
+
+        // 主路径：直接查询全部 LAUNCHER 活动。manifest 已声明对应 <queries>，
+        // 包可见性不会过滤掉带 LAUNCHER 入口的应用。
+        val resolved = try {
+            pm.queryIntentActivities(launcherIntent, 0)
+        } catch (t: Throwable) {
+            android.util.Log.w("AppRepository", "query launcher activities failed", t)
+            emptyList()
+        }
+        for (info in resolved) {
+            val pkg = info.activityInfo?.packageName ?: continue
+            if (pkg == context.packageName || result.containsKey(pkg)) continue
+            val label = try {
+                info.loadLabel(pm).toString().ifBlank { pkg }
+            } catch (t: Throwable) {
+                pkg
             }
-            .map { appInfo ->
+            val isSystem = try {
+                (info.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            } catch (t: Throwable) {
+                false
+            }
+            result[pkg] = AppInfo(pkg, label, isSystem)
+        }
+
+        // 兜底：个别 ROM 上 queryIntentActivities 返回空，改用已安装包 + 启动 Intent 判断。
+        if (result.isEmpty()) {
+            @Suppress("DEPRECATION")
+            val installed = try {
+                pm.getInstalledApplications(0)
+            } catch (t: Throwable) {
+                android.util.Log.w("AppRepository", "list installed apps failed", t)
+                emptyList()
+            }
+            for (appInfo in installed) {
+                val pkg = appInfo.packageName
+                if (pkg == context.packageName || result.containsKey(pkg)) continue
+                if (pm.getLaunchIntentForPackage(pkg) == null) continue
                 val label = try {
                     pm.getApplicationLabel(appInfo).toString()
                 } catch (t: Throwable) {
-                    appInfo.packageName
+                    pkg
                 }
-                val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                AppInfo(appInfo.packageName, label, isSystem)
+                result[pkg] = AppInfo(
+                    pkg, label,
+                    (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                )
             }
-            .sortedWith(
-                compareBy<AppInfo> { it.isSystem }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
-            )
+        }
+
+        result.values.sortedWith(
+            compareBy<AppInfo> { it.isSystem }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
+        )
     }
 
     suspend fun iconFor(packageName: String): ImageBitmap? = withContext(Dispatchers.IO) {

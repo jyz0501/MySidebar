@@ -10,6 +10,8 @@ sealed class SidebarCommand {
     object Close : SidebarCommand()
     object Toggle : SidebarCommand()
     object Sync : SidebarCommand()
+    data class OpenSettings(val openPicker: Boolean = false) : SidebarCommand()
+    object CloseSettings : SidebarCommand()
 }
 
 /** 悬浮服务、通知栏动作与设置界面之间的进程内通信桥。 */
@@ -38,6 +40,20 @@ object ServiceBridge {
      */
     val demoActive = MutableStateFlow(false)
 
+    /**
+     * 侧边栏上侧滑唤出的「添加应用」抽屉是否展开。
+     * 由侧边栏手势直接切换，服务层在收起侧边栏 / 打开设置窗时强制关闭。
+     */
+    val pickerExpanded = MutableStateFlow(false)
+
+    fun openPickerDrawer() {
+        pickerExpanded.value = true
+    }
+
+    fun closePickerDrawer() {
+        pickerExpanded.value = false
+    }
+
     fun startPreview() {
         previewMode.value = true
     }
@@ -60,5 +76,13 @@ object ServiceBridge {
 
     fun sync() {
         _commands.tryEmit(SidebarCommand.Sync)
+    }
+
+    fun openSettings(openPicker: Boolean = false) {
+        _commands.tryEmit(SidebarCommand.OpenSettings(openPicker))
+    }
+
+    fun closeSettings() {
+        _commands.tryEmit(SidebarCommand.CloseSettings)
     }
 }

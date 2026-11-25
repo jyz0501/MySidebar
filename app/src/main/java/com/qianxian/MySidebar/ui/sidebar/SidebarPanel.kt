@@ -3,6 +3,7 @@
 package com.qianxian.MySidebar.ui.sidebar
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -10,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,10 +20,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.AppContainer
+import com.qianxian.MySidebar.data.AppInfo
 import com.qianxian.MySidebar.data.AppRepository
 import com.qianxian.MySidebar.data.IconEntry
 import com.qianxian.MySidebar.data.Side
@@ -69,12 +75,16 @@ import com.qianxian.MySidebar.ui.theme.Teal
 import com.qianxian.MySidebar.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 sealed interface SidebarAction {
     data object Close : SidebarAction
     data object ToggleEdit : SidebarAction
     data object OpenPicker : SidebarAction
+    data object ClosePicker : SidebarAction
+    data class AddApps(val packages: List<String>, val labels: List<String>) : SidebarAction
+    data object OpenSettings : SidebarAction
     data class Launch(val packageName: String, val component: String? = null) : SidebarAction
     data class Remove(val packageName: String) : SidebarAction
     data class ToggleLock(val packageName: String) : SidebarAction
@@ -116,6 +126,12 @@ fun SidebarRoot(
         (screenHeightPx * settings.panelHeightPercent / 100f).toDp()
     }
     val interactionSource = remember { MutableInteractionSource() }
+    val pickerExpanded by ServiceBridge.pickerExpanded.collectAsState()
+    val drawerWidth by animateDpAsState(
+        targetValue = if (pickerExpanded) 200.dp else 0.dp,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "picker-drawer-width"
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -127,7 +143,10 @@ fun SidebarRoot(
                     if (expanded && !passThrough) Modifier.clickable(
                         interactionSource = interactionSource,
                         indication = null,
-                        onClick = { onAction(SidebarAction.Close) }
+                        onClick = {
+                            if (pickerExpanded) onAction(SidebarAction.ClosePicker)
+                            else onAction(SidebarAction.Close)
+                        }
                     ) else Modifier
                 )
         )
@@ -143,13 +162,11 @@ fun SidebarRoot(
                     if (settings.side == Side.LEFT) Alignment.BottomStart else Alignment.BottomEnd
             }
         ) {
-            SidebarPanel(
-                settings = settings,
-                editing = editing,
-                apps = apps,
+            // 侧滑手势挂在面板上：向左停靠时向右滑唤出，向右停靠时向左滑唤出。
+            // 与长按拖拽排序互不干扰：横向位移累计超过阈值才触发。
+            var swipeAccumulated by remember { mutableStateOf(0f) }
+            Row(
                 modifier = Modifier
-                    .width(settings.panelWidthDp.dp)
-                    .height(panelHeight)
                     .offset {
                         IntOffset((direction * widthPx * (1f - progress.value)).roundToInt(), 0)
                     }
@@ -157,8 +174,92 @@ fun SidebarRoot(
                         alpha = settings.panelAlpha * progress.value
                         scaleX = 0.92f + 0.08f * progress.value
                         scaleY = 0.96f + 0.04f * progress.value
+                    }
+                    .pointerInput(settings.side, pickerExpanded) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { swipeAccumulated = 0f },
+                            onHorizontalDrag = { _, amount ->
+                                val inward = if (settings.side == Side.LEFT) amount > 0 else amount < 0
+                                if (inward) swipeAccumulated += abs(amount) else swipeAccumulated = 0f
+                                if (swipeAccumulated >= 90f && !pickerExpanded) {
+                                    swipeAccumulated = 0f
+                                    onAction(SidebarAction.OpenPicker)
+                                }
+                            },
+                            onDragEnd = { swipeAccumulated = 0f },
+                            onDragCancel = { swipeAccumulated = 0f }
+                        )
                     },
-                onAction = onAction
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (settings.side == Side.RIGHT && drawerWidth > 0.dp) {
+                    PickerDrawer(
+                        width = drawerWidth,
+                        height = panelHeight,
+                        existingPackages = settings.icons.map { it.packageName }.toSet(),
+                        onClose = { onAction(SidebarAction.ClosePicker) },
+                        onAdd = { picked ->
+                            onAction(
+                                SidebarAction.AddApps(
+                                    packages = picked.map { it.packageName },
+                                    labels = picked.map { it.label }
+                                )
+                            )
+                        }
+                    )
+                }
+
+                SidebarPanel(
+                    settings = settings,
+                    editing = editing,
+                    apps = apps,
+                    modifier = Modifier
+                        .width(settings.panelWidthDp.dp)
+                        .height(panelHeight),
+                    onAction = onAction
+                )
+
+                if (settings.side == Side.LEFT && drawerWidth > 0.dp) {
+                    PickerDrawer(
+                        width = drawerWidth,
+                        height = panelHeight,
+                        existingPackages = settings.icons.map { it.packageName }.toSet(),
+                        onClose = { onAction(SidebarAction.ClosePicker) },
+                        onAdd = { picked ->
+                            onAction(
+                                SidebarAction.AddApps(
+                                    packages = picked.map { it.packageName },
+                                    labels = picked.map { it.label }
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerDrawer(
+    width: androidx.compose.ui.unit.Dp,
+    height: androidx.compose.ui.unit.Dp,
+    existingPackages: Set<String>,
+    onClose: () -> Unit,
+    onAdd: (List<AppInfo>) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .clip(RoundedCornerShape(14.dp))
+    ) {
+        Box(modifier = Modifier.widthIn(min = 200.dp)) {
+            SidebarAppDrawer(
+                existingPackages = existingPackages,
+                onClose = onClose,
+                onAdd = onAdd,
+                modifier = Modifier.height(height)
             )
         }
     }
@@ -302,6 +403,9 @@ private fun SidebarPanel(
         ) {
             SmallActionButton(Icons.Default.Add, Teal, "添加应用") {
                 onAction(SidebarAction.OpenPicker)
+            }
+            SmallActionButton(Icons.Default.Settings, Purple, "设置") {
+                onAction(SidebarAction.OpenSettings)
             }
         }
     }

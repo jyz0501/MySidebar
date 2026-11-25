@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,41 @@ class SettingsRepository(
         private val CONFIG_KEY = stringPreferencesKey("config_json")
         private val DEMO_PLAYED_KEY = booleanPreferencesKey("demo_played")
         private val GUIDE_DISMISSED_KEY = booleanPreferencesKey("guide_dismissed")
+        private val SETTINGS_WINDOW_X_KEY = intPreferencesKey("settings_window_x")
+        private val SETTINGS_WINDOW_Y_KEY = intPreferencesKey("settings_window_y")
+    }
+
+    /** 设置悬浮窗上次所在位置，null 表示居中（不写盘即为居中）。 */
+    data class WindowPosition(val x: Int, val y: Int)
+
+    private var cachedWindowPosition: WindowPosition? = runBlocking(Dispatchers.IO) {
+        try {
+            val prefs = context.sidebarDataStore.data.first()
+            val x = prefs[SETTINGS_WINDOW_X_KEY]
+            val y = prefs[SETTINGS_WINDOW_Y_KEY]
+            if (x != null && y != null) WindowPosition(x, y) else null
+        } catch (t: Throwable) {
+            Log.w(TAG, "failed to read settings window position", t)
+            null
+        }
+    }
+
+    fun windowPosition(): WindowPosition? = cachedWindowPosition
+
+    fun saveWindowPosition(x: Int, y: Int) {
+        val next = WindowPosition(x, y)
+        if (cachedWindowPosition == next) return
+        cachedWindowPosition = next
+        scope.launch(Dispatchers.IO) {
+            try {
+                context.sidebarDataStore.edit {
+                    it[SETTINGS_WINDOW_X_KEY] = x
+                    it[SETTINGS_WINDOW_Y_KEY] = y
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "persist settings window position failed", t)
+            }
+        }
     }
 
     /** 配置 JSON 与引导标志合并为一次读取，避免两次阻塞式 DataStore 访问。 */

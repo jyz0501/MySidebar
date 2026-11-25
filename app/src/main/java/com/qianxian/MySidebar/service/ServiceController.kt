@@ -18,12 +18,21 @@ object ServiceController {
     }
 
     fun start(context: Context) {
-        val intent = Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_SYNC)
+        startWithAction(context, OverlayService.ACTION_SYNC)
+    }
+
+    /** 启动（或复用）悬浮服务并直接弹出设置窗；用 Intent action 保证命令不丢。 */
+    fun openSettings(context: Context) {
+        startWithAction(context, OverlayService.ACTION_OPEN_SETTINGS)
+    }
+
+    private fun startWithAction(context: Context, action: String) {
+        val intent = Intent(context, OverlayService::class.java).setAction(action)
         try {
             ContextCompat.startForegroundService(context, intent)
         } catch (t: Throwable) {
-            // Android 12+ 后台启动前台服务受限时，用户下次打开设置页会再次 sync。
-            Log.w(TAG, "Unable to start overlay service", t)
+            // Android 12+ 后台启动前台服务受限时，用户下次点击入口会再次尝试。
+            Log.w(TAG, "Unable to start overlay service with $action", t)
         }
     }
 

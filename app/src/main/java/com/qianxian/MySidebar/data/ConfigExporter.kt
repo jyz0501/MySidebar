@@ -32,6 +32,10 @@ object ConfigExporter {
             .put("edgeSensitivityDp", s.edgeSensitivityDp)
             .put("triggerHeightPercent", s.triggerHeightPercent)
             .put("autoStart", s.autoStart)
+            .put("showNotificationIcon", s.showNotificationIcon)
+            .put("vibrationEnabled", s.vibrationEnabled)
+            .put("lockItems", s.lockItems)
+            .put("settingsTheme", s.settingsTheme.name)
             .put("icons", icons)
             .toString()
     }
@@ -73,6 +77,12 @@ object ConfigExporter {
                 edgeSensitivityDp = o.optInt("edgeSensitivityDp", 16),
                 triggerHeightPercent = o.optInt("triggerHeightPercent", 65),
                 autoStart = o.optBoolean("autoStart", true),
+                showNotificationIcon = o.optBoolean("showNotificationIcon", true),
+                vibrationEnabled = o.optBoolean("vibrationEnabled", true),
+                lockItems = o.optBoolean("lockItems", false),
+                settingsTheme = SettingsTheme.entries.firstOrNull {
+                    it.name.equals(o.optString("settingsTheme", ""), ignoreCase = true)
+                } ?: SettingsTheme.DARK,
                 icons = icons
             ).sanitized()
         } catch (t: Throwable) {

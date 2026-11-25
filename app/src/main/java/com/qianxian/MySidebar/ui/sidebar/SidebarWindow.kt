@@ -156,7 +156,7 @@ class SidebarWindow(
  * 这些 ViewTree* 类被 AndroidX 标记 @RestrictTo(LIBRARY_GROUP)，应用模块无法直接引用，
  * 故反射调用其公开的静态 set 方法（运行时无访问限制，AndroidX 自带 keep 规则保留）。
  */
-private fun attachOwners(view: View, owner: OverlayLifecycleOwner) {
+internal fun attachOwners(view: View, owner: OverlayLifecycleOwner) {
     callStatic(
         "androidx.lifecycle.ViewTreeLifecycleOwner", "set",
         arrayOf(View::class.java, LifecycleOwner::class.java), arrayOf(view, owner)

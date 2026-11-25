@@ -6,6 +6,9 @@ enum class Side { LEFT, RIGHT }
 /** 侧边栏在屏幕纵向的停靠位置，与 [Side] 组合成左上/左中/左下/右上/右中/右下六种。 */
 enum class VerticalAnchor { TOP, CENTER, BOTTOM }
 
+/** 设置悬浮窗的配色：明亮 / 暗色，与截图中「颜色」下拉一致。 */
+enum class SettingsTheme { LIGHT, DARK }
+
 /** 侧边栏上的一个应用快捷方式。locked 为 true 时不可删除、不可移动。 */
 data class IconEntry(
     val packageName: String,
@@ -31,6 +34,14 @@ data class SidebarSettings(
     val edgeSensitivityDp: Int = 16,
     val triggerHeightPercent: Int = 65,
     val autoStart: Boolean = true,
+    /** 通知栏常驻图标是否显示（对应截图「常规设置 · 通知栏图标」）。 */
+    val showNotificationIcon: Boolean = true,
+    /** 唤出侧边栏时是否振动（对应截图「边缘滑动设置 · 振动」）。 */
+    val vibrationEnabled: Boolean = true,
+    /** 图标是否锁定不可拖动/删除（对应截图「侧边栏设置 · 锁定项目」）。 */
+    val lockItems: Boolean = false,
+    /** 设置悬浮窗配色：明亮 / 暗色。 */
+    val settingsTheme: SettingsTheme = SettingsTheme.DARK,
     val icons: List<IconEntry> = emptyList()
 ) {
     fun sanitized(): SidebarSettings = copy(
