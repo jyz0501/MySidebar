@@ -10,7 +10,7 @@ sealed class SidebarCommand {
     object Close : SidebarCommand()
     object Toggle : SidebarCommand()
     object Sync : SidebarCommand()
-    data class OpenSettings(val openPicker: Boolean = false) : SidebarCommand()
+    data object OpenSettings : SidebarCommand()
     object CloseSettings : SidebarCommand()
 }
 
@@ -46,6 +46,22 @@ object ServiceBridge {
      */
     val pickerExpanded = MutableStateFlow(false)
 
+    /**
+     * 冷启动打开设置窗的待处理标记。总开关关闭时服务 onCreate 不应立即 stopSelf，
+     * 否则通知栏 / 桌面图标拉起服务后，设置窗还没建立就被销毁，用户无法重新开启总开关。
+     */
+    private val settingsOpenPending = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    fun markSettingsOpenPending() {
+        settingsOpenPending.set(true)
+    }
+
+    fun clearSettingsOpenPending() {
+        settingsOpenPending.set(false)
+    }
+
+    fun isSettingsOpenPending(): Boolean = settingsOpenPending.get()
+
     fun openPickerDrawer() {
         pickerExpanded.value = true
     }
@@ -78,8 +94,8 @@ object ServiceBridge {
         _commands.tryEmit(SidebarCommand.Sync)
     }
 
-    fun openSettings(openPicker: Boolean = false) {
-        _commands.tryEmit(SidebarCommand.OpenSettings(openPicker))
+    fun openSettings() {
+        _commands.tryEmit(SidebarCommand.OpenSettings)
     }
 
     fun closeSettings() {

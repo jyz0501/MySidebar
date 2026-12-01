@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -115,9 +116,9 @@ fun SidebarAppDrawer(
         }
 
         Spacer(Modifier.height(6.dp))
-        // 必须给定确定高度：LazyColumn 在 heightIn(max=) 的无界约束下测得 0 高度，
-        // 会表现为「有应用但列表空白」。用固定高度 + fillMaxSize 保证可见与可滚动。
-        Box(modifier = Modifier.fillMaxWidth().height(240.dp)) {
+        // 列表区占据抽屉剩余高度（抽屉本身有确定高度），保证底部「添加」按钮始终可达；
+        // 不能用 heightIn(max)= 的无界约束，LazyColumn 会测得 0 高度而显示为空白。
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp)) {
             if (state.loading) {
                 CircularProgressIndicator(
                     color = Teal,

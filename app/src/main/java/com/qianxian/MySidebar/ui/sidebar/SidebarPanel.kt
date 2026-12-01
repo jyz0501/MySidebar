@@ -248,10 +248,13 @@ private fun PickerDrawer(
     onClose: () -> Unit,
     onAdd: (List<AppInfo>) -> Unit
 ) {
+    // 抽屉内容至少容纳标题 + 搜索 + 列表 + 添加按钮（约 220dp）；
+    // 侧边栏高度调低时按最小高度展开，避免按钮被裁剪。
+    val drawerHeight = maxOf(height, 220.dp)
     Box(
         modifier = Modifier
             .width(width)
-            .height(height)
+            .height(drawerHeight)
             .clip(RoundedCornerShape(14.dp))
     ) {
         Box(modifier = Modifier.widthIn(min = 200.dp)) {
@@ -259,7 +262,7 @@ private fun PickerDrawer(
                 existingPackages = existingPackages,
                 onClose = onClose,
                 onAdd = onAdd,
-                modifier = Modifier.height(height)
+                modifier = Modifier.height(drawerHeight)
             )
         }
     }

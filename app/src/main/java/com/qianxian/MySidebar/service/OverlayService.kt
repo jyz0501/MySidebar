@@ -8,7 +8,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.Vibrator
 import android.util.Log
 import android.view.View
@@ -50,6 +52,8 @@ class OverlayService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var idleStopRunnable: Runnable? = null
     private val expanded = MutableStateFlow(false)
     private val editing = MutableStateFlow(false)
     private val configVersion = MutableStateFlow(0)
@@ -62,6 +66,7 @@ class OverlayService : Service() {
     private var guideView: ComposeView? = null
     private var guideLifecycleOwner: OverlayLifecycleOwner? = null
     private var settingsView: ComposeView? = null
+    private var settingsScrimView: View? = null
     private var settingsWindow: SettingsWindow? = null
     private var settingsLifecycleOwner: OverlayLifecycleOwner? = null
     private var lastNotificationKey: String? = null
@@ -127,7 +132,7 @@ class OverlayService : Service() {
                         setExpanded(!expanded.value)
                     }
                     SidebarCommand.Sync -> applySettings(AppContainer.settings.current())
-                    is SidebarCommand.OpenSettings -> showSettings()
+                    SidebarCommand.OpenSettings -> showSettings()
                     SidebarCommand.CloseSettings -> hideSettings()
                 }
             }
@@ -157,7 +162,10 @@ class OverlayService : Service() {
             ACTION_SYNC -> applySettings(AppContainer.settings.current())
             ACTION_OPEN_SETTINGS -> {
                 if (Permissions.canDrawOverlays(this)) showSettings()
-                else openMainActivity()
+                else {
+                    ServiceBridge.clearSettingsOpenPending()
+                    openMainActivity()
+                }
             }
         }
         return START_STICKY
@@ -178,8 +186,9 @@ class OverlayService : Service() {
             OnboardingController.cancel()
             setExpanded(false)
             handleView?.visibility = View.GONE
-            // 设置窗仍打开时保留服务，让用户能在面板里重新打开总开关。
-            if (settingsView == null) stopSelf()
+            // 延迟停机：给同一轮 onStartCommand(ACTION_OPEN_SETTINGS) 建立设置窗的机会。
+            // 若随后设置窗已打开，回调会自行跳过 stopSelf。
+            scheduleIdleStop()
             return
         }
         val handle = handleView ?: return
@@ -210,6 +219,22 @@ class OverlayService : Service() {
                 Log.w(TAG, "refresh notification failed", t)
             }
         }
+    }
+
+    /** 总开关关闭后的延迟停机：若这段时间内设置窗建立成功则不再退出。 */
+    private fun scheduleIdleStop() {
+        if (idleStopRunnable != null) return
+        val task = Runnable {
+            idleStopRunnable = null
+            if (settingsView == null && !AppContainer.settings.current().masterEnabled) stopSelf()
+        }
+        idleStopRunnable = task
+        mainHandler.postDelayed(task, 800L)
+    }
+
+    private fun cancelIdleStop() {
+        idleStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        idleStopRunnable = null
     }
 
     /**
@@ -294,6 +319,9 @@ class OverlayService : Service() {
 
     /** 设置悬浮窗：独立窗口 + 独立生命周期，重复打开时直接复用现有窗口。 */
     private fun showSettings() {
+        // 请求已抵达服务：无论能否建窗，都不再让 onCreate 的延迟停机误杀服务。
+        ServiceBridge.clearSettingsOpenPending()
+        cancelIdleStop()
         if (settingsView != null) return
         setExpanded(false)
         ServiceBridge.closePickerDrawer()
@@ -309,11 +337,19 @@ class OverlayService : Service() {
         } catch (t: Throwable) {
             Log.w(TAG, "Unable to create settings window", t)
             owner.onDestroy()
+            ServiceBridge.hostInForeground.value = false
             return
         }
+        // 遮罩先入窗（位于设置窗下层），消费面板外的点击后再关闭。
+        val scrim = runCatching {
+            window.createScrimView { ServiceBridge.closeSettings() }.also {
+                windowManager.addView(it, window.scrimParams())
+            }
+        }.getOrNull()
         try {
             windowManager.addView(view, window.createParams())
             settingsView = view
+            settingsScrimView = scrim
             settingsWindow = window
             settingsLifecycleOwner = owner
             // hostInForeground 置位后由已有订阅逻辑点亮边缘手势条，便于对照调宽度。
@@ -322,14 +358,18 @@ class OverlayService : Service() {
             ServiceBridge.startPreview()
         } catch (t: Throwable) {
             Log.w(TAG, "Unable to attach settings window", t)
+            scrim?.let { runCatching { windowManager.removeViewImmediate(it) } }
             owner.onDestroy()
+            ServiceBridge.hostInForeground.value = false
         }
     }
 
     private fun hideSettings() {
         settingsWindow?.persistPosition()
         settingsView?.let { runCatching { windowManager.removeViewImmediate(it) } }
+        settingsScrimView?.let { runCatching { windowManager.removeViewImmediate(it) } }
         settingsView = null
+        settingsScrimView = null
         settingsWindow = null
         settingsLifecycleOwner?.onDestroy()
         settingsLifecycleOwner = null
@@ -475,6 +515,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        cancelIdleStop()
         OnboardingController.cancel()
         ServiceBridge.closePickerDrawer()
         ServiceBridge.stopPreview()
@@ -485,10 +526,12 @@ class OverlayService : Service() {
         guideView?.let { runCatching { windowManager.removeViewImmediate(it) } }
         settingsWindow?.persistPosition()
         settingsView?.let { runCatching { windowManager.removeViewImmediate(it) } }
+        settingsScrimView?.let { runCatching { windowManager.removeViewImmediate(it) } }
         panelView = null
         handleView = null
         guideView = null
         settingsView = null
+        settingsScrimView = null
         settingsWindow = null
         guideLifecycleOwner?.onDestroy()
         guideLifecycleOwner = null

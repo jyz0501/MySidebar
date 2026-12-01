@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -136,7 +137,7 @@ fun CompactSettingsPanel(
                     }
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    CheckBoxRow("通知栏图标", settings.showNotificationIcon, colors) {
+                    CheckBoxRow("锁屏显示通知", settings.showNotificationIcon, colors) {
                         AppContainer.settings.update { s -> s.copy(showNotificationIcon = it) }
                         ServiceBridge.sync()
                     }
@@ -217,7 +218,7 @@ fun CompactSettingsPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "轻边栏 v${BuildConfig.VERSION_NAME}",
+                "${stringResource(com.qianxian.MySidebar.R.string.app_name)} v${BuildConfig.VERSION_NAME}",
                 color = colors.secondary, fontSize = 10.sp
             )
             Text(
@@ -285,7 +286,10 @@ private fun CompactHeader(
             Text("▥", color = Color.White, fontSize = 15.sp)
         }
         Spacer(Modifier.width(10.dp))
-        Text("侧边栏", color = colors.primary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(com.qianxian.MySidebar.R.string.app_name),
+            color = colors.primary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
+        )
         Spacer(Modifier.weight(1f))
         Box(
             modifier = Modifier

@@ -34,7 +34,11 @@ data class SidebarSettings(
     val edgeSensitivityDp: Int = 16,
     val triggerHeightPercent: Int = 65,
     val autoStart: Boolean = true,
-    /** 通知栏常驻图标是否显示（对应截图「常规设置 · 通知栏图标」）。 */
+    /**
+     * 前台服务通知是否在锁屏可见（true=VISIBILITY_PRIVATE，false=VISIBILITY_SECRET）。
+     * 前台服务通知常驻状态栏，Android 不允许彻底隐藏图标，故仅控制锁屏可见性。
+     * JSON 键沿用 showNotificationIcon 以保持旧配置兼容。
+     */
     val showNotificationIcon: Boolean = true,
     /** 唤出侧边栏时是否振动（对应截图「边缘滑动设置 · 振动」）。 */
     val vibrationEnabled: Boolean = true,

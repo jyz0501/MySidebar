@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
@@ -39,8 +38,7 @@ class SettingsWindow(
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
         PixelFormat.TRANSLUCENT
     ).apply {
         gravity = Gravity.CENTER
@@ -52,6 +50,26 @@ class SettingsWindow(
         layoutParams = this
     }
 
+    /**
+     * 全屏透明遮罩：先于设置窗 addView，消费窗口外的触摸后再关闭，
+     * 避免 FLAG_WATCH_OUTSIDE_TOUCH 把同一次点击同时透传给底层应用造成误触。
+     */
+    fun createScrimView(onOutside: () -> Unit): View = View(context).apply {
+        setOnClickListener { onOutside() }
+    }
+
+    fun scrimParams(): WindowManager.LayoutParams = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+        PixelFormat.TRANSLUCENT
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        x = 0
+        y = 0
+    }
+
     fun createView(owner: OverlayLifecycleOwner): ComposeView = ComposeView(context).apply {
         attachOwners(this, owner)
         isFocusable = true
@@ -59,13 +77,6 @@ class SettingsWindow(
         // 返回键关闭设置窗，避免焦点被占用后无法退出。
         setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                onClose()
-                true
-            } else false
-        }
-        // 点击窗口外部：FLAG_WATCH_OUTSIDE_TOUCH 会把 ACTION_OUTSIDE 投递到这里。
-        setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
                 onClose()
                 true
             } else false

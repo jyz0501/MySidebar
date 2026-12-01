@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openFloatingSettings() {
         if (!Permissions.canDrawOverlays(this)) return
-        ServiceController.sync(this)
+        // 只走 openSettings：sync 在总开关关闭时是 stop()，与随后的 start 形成竞态。
         ServiceBridge.hostInForeground.value = true
         ServiceController.openSettings(this)
         OnboardingController.play(this)

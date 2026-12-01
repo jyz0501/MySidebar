@@ -23,6 +23,8 @@ object ServiceController {
 
     /** 启动（或复用）悬浮服务并直接弹出设置窗；用 Intent action 保证命令不丢。 */
     fun openSettings(context: Context) {
+        // 标记待打开，避免总开关关闭时服务 onCreate 立即 stopSelf。
+        ServiceBridge.markSettingsOpenPending()
         startWithAction(context, OverlayService.ACTION_OPEN_SETTINGS)
     }
 
