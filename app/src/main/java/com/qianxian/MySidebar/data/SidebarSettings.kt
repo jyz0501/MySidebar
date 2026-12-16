@@ -27,8 +27,8 @@ data class SidebarSettings(
     val paused: Boolean = false,
     val side: Side = Side.LEFT,
     val anchor: VerticalAnchor = VerticalAnchor.CENTER,
-    val panelWidthDp: Int = 56,
-    val panelHeightPercent: Int = 45,
+    val panelWidthDp: Int = 65,
+    val panelHeightPercent: Int = 66,
     val panelAlpha: Float = 0.92f,
     val animationDurationMs: Int = 280,
     val edgeSensitivityDp: Int = 16,
@@ -41,7 +41,7 @@ data class SidebarSettings(
      */
     val showNotificationIcon: Boolean = true,
     /** 唤出侧边栏时是否振动（对应截图「边缘滑动设置 · 振动」）。 */
-    val vibrationEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = false,
     /** 图标是否锁定不可拖动/删除（对应截图「侧边栏设置 · 锁定项目」）。 */
     val lockItems: Boolean = false,
     /** 设置悬浮窗配色：明亮 / 暗色。 */
@@ -56,7 +56,13 @@ data class SidebarSettings(
         edgeSensitivityDp = edgeSensitivityDp.coerceIn(6, 64),
         triggerHeightPercent = triggerHeightPercent.coerceIn(15, 100),
         icons = icons
-            .map { it.copy(packageName = it.packageName.trim(), label = it.label.take(48)) }
+            .map {
+                it.copy(
+                    packageName = it.packageName.trim(),
+                    label = it.label.take(48),
+                    component = normalizeComponent(it.component)
+                )
+            }
             .filter { it.packageName.isNotBlank() }
             .distinctBy { it.packageName }
             .take(40)
@@ -70,4 +76,10 @@ data class SidebarSettings(
         val SENSITIVITY_RANGE = 6f..64f
         val TRIGGER_HEIGHT_RANGE = 15f..100f
     }
+}
+
+/** 规范化可选的启动组件：空串以及历史版本误写入的字符串 "null" 一律视为未指定。 */
+private fun normalizeComponent(raw: String?): String? {
+    val spec = raw?.trim().orEmpty()
+    return if (spec.isEmpty() || spec.equals("null", ignoreCase = true)) null else spec
 }

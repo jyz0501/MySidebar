@@ -102,11 +102,16 @@ class AppRepository(private val context: Context) {
         packageName
     }
 
-    /** 出厂默认固定锁定的应用；未安装的会自动跳过，不会造成缺项或崩溃。 */
-    private val pinnedApps = listOf(
-        "com.autolink.engineermode/.MainActivity",
-        "com.yunpan.appmanage",
-        "com.qianxian.adbmanager"
+    private data class DefaultIconSpec(val spec: String, val locked: Boolean)
+
+    /** 出厂默认图标，按当前车机配置：前三个固定锁定，后三个为预置应用。 */
+    private val defaultIconSpecs = listOf(
+        DefaultIconSpec("com.autolink.engineermode/.MainActivity", true),
+        DefaultIconSpec("com.yunpan.appmanage", true),
+        DefaultIconSpec("com.qianxian.adbmanager", true),
+        DefaultIconSpec("com.sfcar.launcher", false),
+        DefaultIconSpec("com.omarea.gesture", false),
+        DefaultIconSpec("com.tencent.qqmusiccar", false)
     )
 
     /** 固定应用是否已安装。未安装的一律忽略，界面与启动都不会因此出错。 */
@@ -117,20 +122,22 @@ class AppRepository(private val context: Context) {
         false
     }
 
-    /** 固定应用中已安装的那些，构造为锁定条目。 */
-    fun pinnedEntries(): List<IconEntry> {
-        val result = ArrayList<IconEntry>(pinnedApps.size)
-        for (spec in pinnedApps) {
-            val pkg = spec.substringBefore('/')
+    private fun entriesFor(specs: List<DefaultIconSpec>): List<IconEntry> {
+        val result = ArrayList<IconEntry>(specs.size)
+        for (item in specs) {
+            val pkg = item.spec.substringBefore('/')
             if (!isInstalled(pkg)) continue
-            val component = spec.substringAfter('/', "").ifBlank { null }
-            result.add(IconEntry(pkg, labelFor(pkg), locked = true, component = component))
+            val component = item.spec.substringAfter('/', "").ifBlank { null }
+            result.add(IconEntry(pkg, labelFor(pkg), locked = item.locked, component = component))
         }
         return result
     }
 
-    /** 出厂默认图标：仅固定锁定的三款应用，未安装的自动跳过，不预置其他应用。 */
-    suspend fun defaultIconEntries(): List<IconEntry> = pinnedEntries()
+    /** 固定应用中已安装的那些，构造为锁定条目。 */
+    fun pinnedEntries(): List<IconEntry> = entriesFor(defaultIconSpecs.filter { it.locked })
+
+    /** 出厂默认图标：固定锁定应用 + 预置应用，未安装的自动跳过。 */
+    suspend fun defaultIconEntries(): List<IconEntry> = entriesFor(defaultIconSpecs)
 
     /**
      * 从悬浮窗启动应用。若遇到部分 ROM 的「后台弹出界面」限制，
@@ -157,19 +164,28 @@ class AppRepository(private val context: Context) {
         }
     }
 
-    /** 优先使用显式组件启动，其次退回包的默认入口。 */
+    /** 优先使用显式组件启动，其次退回包的默认入口；组件无效或不存在时也自动回落。 */
     private fun buildLaunchIntent(packageName: String, component: String?): Intent? {
         val spec = component?.trim().orEmpty()
-        if (spec.isNotEmpty()) {
+        if (spec.isNotEmpty() && !spec.equals("null", ignoreCase = true)) {
             val slash = spec.indexOf('/')
             val pkg = if (slash > 0) spec.substring(0, slash) else packageName
             val raw = if (slash > 0) spec.substring(slash + 1) else spec
             val cls = if (raw.startsWith(".")) pkg + raw else raw
             if (pkg.isNotEmpty() && cls.isNotEmpty()) {
-                return Intent(Intent.ACTION_MAIN)
-                    .addCategory(Intent.CATEGORY_LAUNCHER)
-                    .setComponent(android.content.ComponentName(pkg, cls))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                val componentName = android.content.ComponentName(pkg, cls)
+                val exists = try {
+                    packageManager.getActivityInfo(componentName, 0)
+                    true
+                } catch (t: Throwable) {
+                    false
+                }
+                if (exists) {
+                    return Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setComponent(componentName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                }
             }
         }
         return try {

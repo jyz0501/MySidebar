@@ -176,7 +176,16 @@ class OverlayService : Service() {
         OnboardingController.cancel()
         setExpanded(false)
         ServiceBridge.closePickerDrawer()
-        hideSettings()
+        // 车机在前台应用 / 明暗模式切换时会向常驻服务派发配置变更。
+        // 不能在这里关闭设置窗，否则从外部应用入口刚打开的设置面板会立刻消失。
+        settingsWindow?.let { window ->
+            settingsView?.let { view ->
+                runCatching { windowManager.updateViewLayout(view, window.createParams()) }
+            }
+            settingsScrimView?.let { view ->
+                runCatching { windowManager.updateViewLayout(view, window.scrimParams()) }
+            }
+        }
         configVersion.value++
         applySettings(AppContainer.settings.current())
     }
