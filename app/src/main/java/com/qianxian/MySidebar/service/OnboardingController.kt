@@ -73,4 +73,9 @@ object OnboardingController {
         demoJob = null
         ServiceBridge.demoActive.value = false
     }
+
+    /** 配置变更时只取消正在播放的演示，不取消已排队、尚未开始的首次演示。 */
+    fun cancelActive() {
+        if (ServiceBridge.demoActive.value) cancel()
+    }
 }

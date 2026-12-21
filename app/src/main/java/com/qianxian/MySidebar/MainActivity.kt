@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         opened = true
         // 只走 openSettings：sync 在总开关关闭时是 stop()，与随后的 start 形成竞态。
         ServiceBridge.hostInForeground.value = true
-        ServiceController.openSettings(this)
+        ServiceController.openSettings(this, firstLaunch = true)
         OnboardingController.play(this)
         finish()
         overridePendingTransition(0, 0)

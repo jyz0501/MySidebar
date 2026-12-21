@@ -45,6 +45,7 @@ class OverlayService : Service() {
         const val ACTION_SYNC = "com.qianxian.MySidebar.action.SYNC"
         const val ACTION_HIDE = "com.qianxian.MySidebar.action.HIDE"
         const val ACTION_OPEN_SETTINGS = "com.qianxian.MySidebar.action.OPEN_SETTINGS"
+        const val EXTRA_FIRST_LAUNCH = "com.qianxian.MySidebar.extra.FIRST_LAUNCH"
         private const val TAG = "OverlayService"
         private const val NOTIFICATION_ID = 1001
         private const val HANDLE_ALPHA_VISIBLE = 0.9f
@@ -161,8 +162,9 @@ class OverlayService : Service() {
             ACTION_HIDE -> setExpanded(false)
             ACTION_SYNC -> applySettings(AppContainer.settings.current())
             ACTION_OPEN_SETTINGS -> {
-                if (Permissions.canDrawOverlays(this)) showSettings()
-                else {
+                if (Permissions.canDrawOverlays(this)) {
+                    showSettings(intent?.getBooleanExtra(EXTRA_FIRST_LAUNCH, false) == true)
+                } else {
                     ServiceBridge.clearSettingsOpenPending()
                     openMainActivity()
                 }
@@ -173,7 +175,7 @@ class OverlayService : Service() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        OnboardingController.cancel()
+        OnboardingController.cancelActive()
         setExpanded(false)
         ServiceBridge.closePickerDrawer()
         // 车机在前台应用 / 明暗模式切换时会向常驻服务派发配置变更。
@@ -327,14 +329,15 @@ class OverlayService : Service() {
     }
 
     /** 设置悬浮窗：独立窗口 + 独立生命周期，重复打开时直接复用现有窗口。 */
-    private fun showSettings() {
+    private fun showSettings(firstLaunch: Boolean = false) {
         // 请求已抵达服务：无论能否建窗，都不再让 onCreate 的延迟停机误杀服务。
         ServiceBridge.clearSettingsOpenPending()
         cancelIdleStop()
         if (settingsView != null) return
         setExpanded(false)
         ServiceBridge.closePickerDrawer()
-        OnboardingController.cancel()
+        // 桌面入口首次打开设置时，演示已在 MainActivity 排队，不能在这里取消。
+        if (!firstLaunch) OnboardingController.cancel()
 
         val owner = OverlayLifecycleOwner().also { it.onCreate() }
         val window = SettingsWindow(
