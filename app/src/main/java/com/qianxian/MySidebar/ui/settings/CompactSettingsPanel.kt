@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.AppContainer
 import com.qianxian.MySidebar.BuildConfig
+import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.SettingsTheme
 import com.qianxian.MySidebar.data.Side
 import com.qianxian.MySidebar.data.SidebarSettings
@@ -128,16 +129,16 @@ fun CompactSettingsPanel(
             onClose = onClose
         )
 
-        SectionHeader("常规设置", colors)
+        SectionHeader(stringResource(R.string.section_general), colors)
         CompactSection(colors) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
-                    CheckBoxRow("开机启动", settings.autoStart, colors) {
+                    CheckBoxRow(stringResource(R.string.setting_auto_start), settings.autoStart, colors) {
                         AppContainer.settings.update { s -> s.copy(autoStart = it) }
                     }
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    CheckBoxRow("锁屏显示通知", settings.showNotificationIcon, colors) {
+                    CheckBoxRow(stringResource(R.string.setting_lock_screen_notification), settings.showNotificationIcon, colors) {
                         AppContainer.settings.update { s -> s.copy(showNotificationIcon = it) }
                         ServiceBridge.sync()
                     }
@@ -145,25 +146,25 @@ fun CompactSettingsPanel(
             }
         }
 
-        SectionHeader("侧边栏设置", colors)
+        SectionHeader(stringResource(R.string.section_sidebar), colors)
         CompactSection(colors) {
             CompactSlider(
-                label = "宽度", value = settings.panelWidthDp.toFloat(),
+                label = stringResource(R.string.setting_width), value = settings.panelWidthDp.toFloat(),
                 range = SidebarSettings.WIDTH_RANGE,
                 display = "${settings.panelWidthDp} dp", colors = colors
             ) { AppContainer.settings.update { s -> s.copy(panelWidthDp = it.roundToInt()) } }
             CompactSlider(
-                label = "高度", value = settings.panelHeightPercent.toFloat(),
+                label = stringResource(R.string.setting_height), value = settings.panelHeightPercent.toFloat(),
                 range = SidebarSettings.HEIGHT_RANGE,
                 display = "${settings.panelHeightPercent} %", colors = colors
             ) { AppContainer.settings.update { s -> s.copy(panelHeightPercent = it.roundToInt()) } }
             CompactSlider(
-                label = "透明度", value = settings.panelAlpha,
+                label = stringResource(R.string.setting_opacity), value = settings.panelAlpha,
                 range = SidebarSettings.ALPHA_RANGE,
                 display = "${(settings.panelAlpha * 100).roundToInt()} %", colors = colors
             ) { AppContainer.settings.update { s -> s.copy(panelAlpha = it) } }
             CompactSlider(
-                label = "动画速度", value = settings.animationDurationMs.toFloat(),
+                label = stringResource(R.string.setting_animation_speed), value = settings.animationDurationMs.toFloat(),
                 range = SidebarSettings.DURATION_RANGE,
                 display = "${settings.animationDurationMs} ms", colors = colors
             ) { AppContainer.settings.update { s -> s.copy(animationDurationMs = it.roundToInt()) } }
@@ -172,26 +173,30 @@ fun CompactSettingsPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CompactDropdown(
-                    label = "颜色", selected = settings.settingsTheme.label,
-                    options = listOf("明亮" to SettingsTheme.LIGHT, "暗色" to SettingsTheme.DARK),
+                    label = stringResource(R.string.setting_color),
+                    selected = stringResource(settings.settingsTheme.labelRes()),
+                    options = listOf(
+                        stringResource(R.string.theme_light) to SettingsTheme.LIGHT,
+                        stringResource(R.string.theme_dark) to SettingsTheme.DARK
+                    ),
                     colors = colors, modifier = Modifier.weight(1f)
                 ) { AppContainer.settings.update { s -> s.copy(settingsTheme = it) } }
                 Spacer(Modifier.width(12.dp))
-                CheckBoxRow("锁定项目", settings.lockItems, colors) {
+                CheckBoxRow(stringResource(R.string.setting_lock_items), settings.lockItems, colors) {
                     AppContainer.settings.update { s -> s.copy(lockItems = it) }
                 }
             }
         }
 
-        SectionHeader("边缘滑动设置", colors)
+        SectionHeader(stringResource(R.string.section_edge_gesture), colors)
         CompactSection(colors) {
             CompactSlider(
-                label = "灵敏度", value = settings.edgeSensitivityDp.toFloat(),
+                label = stringResource(R.string.setting_sensitivity), value = settings.edgeSensitivityDp.toFloat(),
                 range = SidebarSettings.SENSITIVITY_RANGE,
                 display = "${settings.edgeSensitivityDp} dp", colors = colors
             ) { AppContainer.settings.update { s -> s.copy(edgeSensitivityDp = it.roundToInt()) } }
             CompactSlider(
-                label = "高度", value = settings.triggerHeightPercent.toFloat(),
+                label = stringResource(R.string.setting_height), value = settings.triggerHeightPercent.toFloat(),
                 range = SidebarSettings.TRIGGER_HEIGHT_RANGE,
                 display = "${settings.triggerHeightPercent} %", colors = colors
             ) { AppContainer.settings.update { s -> s.copy(triggerHeightPercent = it.roundToInt()) } }
@@ -200,13 +205,14 @@ fun CompactSettingsPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CompactDropdown(
-                    label = "位置", selected = positionLabel(settings),
+                    label = stringResource(R.string.setting_position),
+                    selected = stringResource(positionLabelRes(settings)),
                     options = positionOptions(), colors = colors, modifier = Modifier.weight(1f)
                 ) { (side, anchor) ->
                     AppContainer.settings.update { s -> s.copy(side = side, anchor = anchor) }
                 }
                 Spacer(Modifier.width(12.dp))
-                CheckBoxRow("振动", settings.vibrationEnabled, colors) {
+                CheckBoxRow(stringResource(R.string.setting_vibration), settings.vibrationEnabled, colors) {
                     AppContainer.settings.update { s -> s.copy(vibrationEnabled = it) }
                 }
             }
@@ -222,7 +228,7 @@ fun CompactSettingsPanel(
                 color = colors.secondary, fontSize = 10.sp
             )
             Text(
-                "自启动设置",
+                stringResource(R.string.auto_start_settings),
                 color = Teal, fontSize = 10.sp,
                 modifier = Modifier.clickable { Permissions.openAutoStartSettings(context) }
             )
@@ -230,28 +236,30 @@ fun CompactSettingsPanel(
     }
 }
 
-private val SettingsTheme.label: String get() = if (this == SettingsTheme.LIGHT) "明亮" else "暗色"
+private fun SettingsTheme.labelRes(): Int =
+    if (this == SettingsTheme.LIGHT) R.string.theme_light else R.string.theme_dark
 
-private fun positionLabel(s: SidebarSettings): String = when (s.side) {
+private fun positionLabelRes(s: SidebarSettings): Int = when (s.side) {
     Side.LEFT -> when (s.anchor) {
-        VerticalAnchor.TOP -> "左上方"
-        VerticalAnchor.CENTER -> "左中方"
-        VerticalAnchor.BOTTOM -> "左下方"
+        VerticalAnchor.TOP -> R.string.position_left_top
+        VerticalAnchor.CENTER -> R.string.position_left_center
+        VerticalAnchor.BOTTOM -> R.string.position_left_bottom
     }
     Side.RIGHT -> when (s.anchor) {
-        VerticalAnchor.TOP -> "右上方"
-        VerticalAnchor.CENTER -> "右中方"
-        VerticalAnchor.BOTTOM -> "右下方"
+        VerticalAnchor.TOP -> R.string.position_right_top
+        VerticalAnchor.CENTER -> R.string.position_right_center
+        VerticalAnchor.BOTTOM -> R.string.position_right_bottom
     }
 }
 
+@Composable
 private fun positionOptions(): List<Pair<String, Pair<Side, VerticalAnchor>>> = listOf(
-    "左上方" to (Side.LEFT to VerticalAnchor.TOP),
-    "左中方" to (Side.LEFT to VerticalAnchor.CENTER),
-    "左下方" to (Side.LEFT to VerticalAnchor.BOTTOM),
-    "右上方" to (Side.RIGHT to VerticalAnchor.TOP),
-    "右中方" to (Side.RIGHT to VerticalAnchor.CENTER),
-    "右下方" to (Side.RIGHT to VerticalAnchor.BOTTOM)
+    stringResource(R.string.position_left_top) to (Side.LEFT to VerticalAnchor.TOP),
+    stringResource(R.string.position_left_center) to (Side.LEFT to VerticalAnchor.CENTER),
+    stringResource(R.string.position_left_bottom) to (Side.LEFT to VerticalAnchor.BOTTOM),
+    stringResource(R.string.position_right_top) to (Side.RIGHT to VerticalAnchor.TOP),
+    stringResource(R.string.position_right_center) to (Side.RIGHT to VerticalAnchor.CENTER),
+    stringResource(R.string.position_right_bottom) to (Side.RIGHT to VerticalAnchor.BOTTOM)
 )
 
 @Composable
@@ -303,13 +311,13 @@ private fun CompactHeader(
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         ) {
             Text(
-                if (settings.masterEnabled) "开" else "关",
+                stringResource(if (settings.masterEnabled) R.string.master_on else R.string.master_off),
                 color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium
             )
         }
         Spacer(Modifier.width(8.dp))
         Icon(
-            Icons.Default.Close, contentDescription = "关闭设置",
+            Icons.Default.Close, contentDescription = stringResource(R.string.cd_close_settings),
             tint = colors.secondary,
             modifier = Modifier.size(18.dp).clickable(onClick = onClose)
         )

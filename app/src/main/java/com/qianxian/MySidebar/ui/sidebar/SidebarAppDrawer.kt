@@ -39,11 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.AppContainer
+import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.AppInfo
 import com.qianxian.MySidebar.ui.components.AppIcon
 import com.qianxian.MySidebar.ui.theme.Purple
@@ -90,10 +92,10 @@ fun SidebarAppDrawer(
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("添加应用", color = TextPrimary, fontSize = 13.sp)
+            Text(stringResource(R.string.add_apps), color = TextPrimary, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
             Icon(
-                Icons.Default.Close, contentDescription = "关闭",
+                Icons.Default.Close, contentDescription = stringResource(R.string.cd_close),
                 tint = TextSecondary,
                 modifier = Modifier.size(16.dp).clickable(onClick = onClose)
             )
@@ -108,7 +110,7 @@ fun SidebarAppDrawer(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                placeholder = { Text("搜索应用", fontSize = 11.sp) },
+                placeholder = { Text(stringResource(R.string.search_apps), fontSize = 11.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(13.dp)) },
                 textStyle = TextStyle(fontSize = 11.sp, color = TextPrimary),
                 modifier = Modifier.fillMaxWidth().height(34.dp)
@@ -126,7 +128,7 @@ fun SidebarAppDrawer(
                 )
             } else if (thirdPartyApps.isEmpty() && systemApps.isEmpty()) {
                 Text(
-                    "没有可添加的应用",
+                    stringResource(R.string.no_apps),
                     color = TextSecondary,
                     fontSize = 11.sp,
                     modifier = Modifier.align(Alignment.Center)
@@ -149,7 +151,7 @@ fun SidebarAppDrawer(
                                         .background(Color.White.copy(alpha = 0.12f))
                                 )
                                 Text(
-                                    "系统应用",
+                                    stringResource(R.string.system_apps),
                                     color = TextSecondary,
                                     fontSize = 10.sp,
                                     modifier = Modifier.padding(start = 4.dp, top = 4.dp)
@@ -181,7 +183,8 @@ fun SidebarAppDrawer(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                if (selected.isEmpty()) "选择应用" else "添加 ${selected.size} 个",
+                if (selected.isEmpty()) stringResource(R.string.select_apps)
+                else stringResource(R.string.add_count, selected.size),
                 color = if (selected.isEmpty()) TextSecondary else Color(0xFF062421),
                 fontSize = 12.sp
             )

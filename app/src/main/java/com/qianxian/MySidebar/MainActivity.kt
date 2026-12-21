@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.service.OnboardingController
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
     private val notificationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) toast("未授予通知权限，前台服务通知可能不显示")
+        if (!granted) toast(getString(R.string.toast_notification_permission_denied))
         openFloatingSettings()
     }
 
@@ -108,14 +109,14 @@ private fun PermissionGuide(onGrant: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("轻边栏", color = TextPrimary, fontSize = 22.sp)
+        Text(stringResource(R.string.app_name), color = TextPrimary, fontSize = 22.sp)
         Text(
-            "需要悬浮窗权限才能在任意界面显示设置面板",
+            stringResource(R.string.permission_message),
             color = TextSecondary, fontSize = 13.sp,
             modifier = Modifier.padding(top = 10.dp, bottom = 18.dp)
         )
         Text(
-            "授予权限",
+            stringResource(R.string.permission_grant),
             color = Color.White, fontSize = 14.sp,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))

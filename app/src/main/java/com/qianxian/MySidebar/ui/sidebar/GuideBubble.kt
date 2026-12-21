@@ -38,10 +38,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.AppContainer
+import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.Side
 import com.qianxian.MySidebar.ui.theme.Purple
 import com.qianxian.MySidebar.ui.theme.PurpleLight
@@ -114,7 +116,7 @@ fun GuideBubble(onDismiss: () -> Unit) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "从这里唤出侧边栏",
+                        stringResource(R.string.guide_title),
                         color = TextPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -122,7 +124,10 @@ fun GuideBubble(onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "从屏幕${if (side == Side.LEFT) "左" else "右"}侧边缘向内滑动，或轻点边缘细条即可唤出。",
+                    stringResource(
+                        R.string.guide_hint,
+                        stringResource(if (side == Side.LEFT) R.string.side_left else R.string.side_right)
+                    ),
                     color = TextSecondary,
                     fontSize = 10.sp,
                     lineHeight = 14.sp
@@ -138,7 +143,7 @@ fun GuideBubble(onDismiss: () -> Unit) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "知道了",
+                        stringResource(R.string.got_it),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium

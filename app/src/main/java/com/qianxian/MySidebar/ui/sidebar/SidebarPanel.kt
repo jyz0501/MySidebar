@@ -57,12 +57,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.AppContainer
+import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.AppInfo
 import com.qianxian.MySidebar.data.AppRepository
 import com.qianxian.MySidebar.data.IconEntry
@@ -367,7 +369,7 @@ private fun SidebarPanel(
         ) {
             if (settings.icons.isEmpty()) {
                 Text(
-                    text = "暂无图标",
+                    text = stringResource(R.string.empty_icons),
                     color = TextSecondary,
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center,
@@ -404,10 +406,10 @@ private fun SidebarPanel(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SmallActionButton(Icons.Default.Add, Teal, "添加应用") {
+            SmallActionButton(Icons.Default.Add, Teal, stringResource(R.string.add_apps)) {
                 onAction(SidebarAction.OpenPicker)
             }
-            SmallActionButton(Icons.Default.Settings, Purple, "设置") {
+            SmallActionButton(Icons.Default.Settings, Purple, stringResource(R.string.settings)) {
                 onAction(SidebarAction.OpenSettings)
             }
         }
@@ -485,7 +487,7 @@ private fun SidebarIconItem(
                 if (entry.locked) {
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = "已锁定，不可删除或拖动",
+                        contentDescription = stringResource(R.string.cd_locked),
                         tint = Teal,
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -508,7 +510,7 @@ private fun SidebarIconItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "删除 $label",
+                        contentDescription = stringResource(R.string.cd_delete, label),
                         tint = Color.White,
                         modifier = Modifier.size(11.dp)
                     )

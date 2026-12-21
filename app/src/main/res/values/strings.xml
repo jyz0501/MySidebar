@@ -2,8 +2,62 @@
 <resources>
     <string name="app_name">轻边栏</string>
     <string name="notification_channel">侧边栏服务</string>
+    <string name="notification_channel_description">侧边栏运行状态</string>
     <string name="notification_title">轻边栏正在运行</string>
     <string name="notification_text">从屏幕边缘滑动即可唤出</string>
     <string name="notification_paused">轻边栏已暂停</string>
     <string name="action_hide">收起</string>
+
+    <string name="permission_message">需要悬浮窗权限才能在任意界面显示设置面板</string>
+    <string name="permission_grant">授予权限</string>
+    <string name="toast_notification_permission_denied">未授予通知权限，前台服务通知可能不显示</string>
+    <string name="toast_items_locked">已在设置中锁定项目</string>
+    <string name="app_not_installed">「%1$s」未安装</string>
+    <string name="toast_launch_failed">无法启动该应用，请允许后台弹出界面</string>
+
+    <string name="section_general">常规设置</string>
+    <string name="setting_auto_start">开机启动</string>
+    <string name="setting_lock_screen_notification">锁屏显示通知</string>
+    <string name="section_sidebar">侧边栏设置</string>
+    <string name="setting_width">宽度</string>
+    <string name="setting_height">高度</string>
+    <string name="setting_opacity">透明度</string>
+    <string name="setting_animation_speed">动画速度</string>
+    <string name="setting_color">颜色</string>
+    <string name="theme_light">明亮</string>
+    <string name="theme_dark">暗色</string>
+    <string name="setting_lock_items">锁定项目</string>
+    <string name="section_edge_gesture">边缘滑动设置</string>
+    <string name="setting_sensitivity">灵敏度</string>
+    <string name="setting_position">位置</string>
+    <string name="setting_vibration">振动</string>
+    <string name="auto_start_settings">自启动设置</string>
+    <string name="master_on">开</string>
+    <string name="master_off">关</string>
+    <string name="cd_close_settings">关闭设置</string>
+
+    <string name="position_left_top">左上方</string>
+    <string name="position_left_center">左中方</string>
+    <string name="position_left_bottom">左下方</string>
+    <string name="position_right_top">右上方</string>
+    <string name="position_right_center">右中方</string>
+    <string name="position_right_bottom">右下方</string>
+
+    <string name="add_apps">添加应用</string>
+    <string name="settings">设置</string>
+    <string name="cd_close">关闭</string>
+    <string name="search_apps">搜索应用</string>
+    <string name="no_apps">没有可添加的应用</string>
+    <string name="system_apps">系统应用</string>
+    <string name="select_apps">选择应用</string>
+    <string name="add_count">添加 %1$d 个</string>
+    <string name="empty_icons">暂无图标</string>
+    <string name="cd_locked">已锁定，不可删除或拖动</string>
+    <string name="cd_delete">删除 %1$s</string>
+
+    <string name="guide_title">从这里唤出侧边栏</string>
+    <string name="guide_hint">从屏幕%1$s侧边缘向内滑动，或轻点边缘细条即可唤出。</string>
+    <string name="side_left">左</string>
+    <string name="side_right">右</string>
+    <string name="got_it">知道了</string>
 </resources>

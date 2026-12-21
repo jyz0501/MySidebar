@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sidebar</string>
+    <string name="notification_channel">Sidebar service</string>
+    <string name="notification_channel_description">Sidebar running status</string>
+    <string name="notification_title">Sidebar is running</string>
+    <string name="notification_text">Swipe from the screen edge to open it</string>
+    <string name="notification_paused">Sidebar is paused</string>
+    <string name="action_hide">Hide</string>
+
+    <string name="permission_message">Overlay permission is required to show the settings panel on any screen</string>
+    <string name="permission_grant">Grant permission</string>
+    <string name="toast_notification_permission_denied">Notification permission was not granted; the foreground service notification may not appear</string>
+    <string name="toast_items_locked">Items are locked in settings</string>
+    <string name="app_not_installed">%1$s is not installed</string>
+    <string name="toast_launch_failed">Cannot launch this app. Please allow background pop-ups.</string>
+
+    <string name="section_general">General</string>
+    <string name="setting_auto_start">Start on boot</string>
+    <string name="setting_lock_screen_notification">Show on lock screen</string>
+    <string name="section_sidebar">Sidebar</string>
+    <string name="setting_width">Width</string>
+    <string name="setting_height">Height</string>
+    <string name="setting_opacity">Opacity</string>
+    <string name="setting_animation_speed">Animation speed</string>
+    <string name="setting_color">Color</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="setting_lock_items">Lock items</string>
+    <string name="section_edge_gesture">Edge gestures</string>
+    <string name="setting_sensitivity">Sensitivity</string>
+    <string name="setting_position">Position</string>
+    <string name="setting_vibration">Vibration</string>
+    <string name="auto_start_settings">Auto-start settings</string>
+    <string name="master_on">On</string>
+    <string name="master_off">Off</string>
+    <string name="cd_close_settings">Close settings</string>
+
+    <string name="position_left_top">Top-left</string>
+    <string name="position_left_center">Middle-left</string>
+    <string name="position_left_bottom">Bottom-left</string>
+    <string name="position_right_top">Top-right</string>
+    <string name="position_right_center">Middle-right</string>
+    <string name="position_right_bottom">Bottom-right</string>
+
+    <string name="add_apps">Add apps</string>
+    <string name="settings">Settings</string>
+    <string name="cd_close">Close</string>
+    <string name="search_apps">Search apps</string>
+    <string name="no_apps">No apps available</string>
+    <string name="system_apps">System apps</string>
+    <string name="select_apps">Select apps</string>
+    <string name="add_count">Add %1$d</string>
+    <string name="empty_icons">No icons yet</string>
+    <string name="cd_locked">Locked; cannot delete or move</string>
+    <string name="cd_delete">Delete %1$s</string>
+
+    <string name="guide_title">Open the sidebar from here</string>
+    <string name="guide_hint">Swipe inward from the %1$s edge, or tap the slim edge strip to open it.</string>
+    <string name="side_left">left</string>
+    <string name="side_right">right</string>
+    <string name="got_it">Got it</string>
+</resources>

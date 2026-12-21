@@ -393,7 +393,7 @@ class OverlayService : Service() {
             SidebarAction.Close -> setExpanded(false)
             SidebarAction.ToggleEdit -> {
                 if (!AppContainer.settings.current().lockItems) editing.value = !editing.value
-                else Toast.makeText(this, "已在设置中锁定项目", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this, getString(R.string.toast_items_locked), Toast.LENGTH_SHORT).show()
             }
             SidebarAction.OpenPicker -> {
                 // 侧边栏上侧滑 / 加号按钮：直接在侧边栏旁展开添加抽屉。
@@ -418,9 +418,13 @@ class OverlayService : Service() {
                 setExpanded(false)
                 if (!AppContainer.apps.isInstalled(action.packageName)) {
                     // 应用被卸载或从未安装：只提示，不抛异常。
-                    Toast.makeText(this, "「${AppContainer.apps.labelFor(action.packageName)}」未安装", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this,
+                        getString(R.string.app_not_installed, AppContainer.apps.labelFor(action.packageName)),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 } else if (!AppContainer.apps.launch(action.packageName, action.component)) {
-                    Toast.makeText(this, "无法启动该应用，请允许后台弹出界面", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.toast_launch_failed), Toast.LENGTH_SHORT).show()
                 }
             }
             is SidebarAction.Remove -> AppContainer.settings.update { current ->
@@ -516,7 +520,7 @@ class OverlayService : Service() {
             getString(R.string.notification_channel),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "侧边栏运行状态"
+            description = getString(R.string.notification_channel_description)
             setShowBadge(false)
             enableVibration(false)
             manager.createNotificationChannel(this)
