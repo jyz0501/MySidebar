@@ -27,8 +27,14 @@ jobs:
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon
 
+      - name: Copy APK to dist
+        run: |
+          mkdir -p dist
+          version=$(grep -E '^(major|minor|patch)=' version.properties | cut -d= -f2 | paste -sd. -)
+          cp app/build/outputs/apk/release/app-release.apk "dist/轻边栏_v${version}.apk"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: dist/*.apk

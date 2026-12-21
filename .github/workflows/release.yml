@@ -69,17 +69,18 @@ jobs:
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Rename APK for release asset
+      - name: Copy APK to dist
         run: |
+          mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk \
-            "轻边栏_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.sign }}.apk"
+            "dist/轻边栏_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.sign }}.apk"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: 轻边栏 v${{ steps.meta.outputs.version }}
-          files: "轻边栏_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.sign }}.apk"
+          files: "dist/轻边栏_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.sign }}.apk"
           draft: ${{ github.event.inputs.draft == 'true' }}
           prerelease: false
           generate_release_notes: true

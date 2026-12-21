@@ -17,12 +17,21 @@ import kotlin.math.sin
 object SidebarSound {
     private val scope = CoroutineScope(Dispatchers.IO)
     private var lastPlayMs = 0L
+    private var lastDrawerPlayMs = 0L
 
     fun play() {
         val now = System.currentTimeMillis()
         if (now - lastPlayMs < 80) return // 防抖，避免连续展开时叠加
         lastPlayMs = now
         scope.launch { playInternal() }
+    }
+
+    /** 添加应用抽屉滑出时的卡通上滑哨音，与侧边栏音效独立。 */
+    fun playDrawer() {
+        val now = System.currentTimeMillis()
+        if (now - lastDrawerPlayMs < 180) return
+        lastDrawerPlayMs = now
+        scope.launch { playDrawerInternal() }
     }
 
     private fun playInternal() {

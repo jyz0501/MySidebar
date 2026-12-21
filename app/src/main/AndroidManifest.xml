@@ -7,10 +7,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-    <!-- 包可见性：允许枚举全部已安装应用（含无 LAUNCHER 入口的后台应用），
-         Android 11+ 未声明时 getInstalledApplications/queryIntentActivities 会被系统过滤。 -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <queries>
         <intent>

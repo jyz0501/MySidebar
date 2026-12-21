@@ -48,7 +48,8 @@ if not exist "%SRC%" (
     exit /b 1
 )
 
-copy /Y "%SRC%" "%CD%\%OUT%" >nul
+if not exist "%CD%\dist" mkdir "%CD%\dist"
+copy /Y "%SRC%" "%CD%\dist\%OUT%" >nul
 echo.
-echo 已产出: %OUT%
+echo 已产出: dist\%OUT%
 endlocal
