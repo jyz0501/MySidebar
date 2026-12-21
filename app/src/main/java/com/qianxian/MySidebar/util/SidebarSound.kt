@@ -72,4 +72,47 @@ object SidebarSound {
             track.release()
         }
     }
+
+    private fun playDrawerInternal() {
+        val sampleRate = 44100
+        val durationSec = 0.18f
+        val n = (sampleRate * durationSec).toInt()
+        val buffer = ShortArray(n)
+        for (i in 0 until n) {
+            val t = i.toFloat() / sampleRate
+            val p = i.toFloat() / n
+            val attack = min(1f, p / 0.04f)
+            val env = attack * (1f - p) * (1f - p)
+            // 卡通滑出：主体频率上滑，叠加轻微颤音和二次谐波，形成“咻~叮”的听感。
+            val freq = 260f + 520f * (1f - (1f - p) * (1f - p)) + 35f * sin(2f * PI.toFloat() * 6f * p)
+            val body = sin(2f * PI.toFloat() * freq * t)
+            val harmonic = 0.32f * sin(4f * PI.toFloat() * freq * t)
+            val sample = (body + harmonic) * env * 0.26f
+            buffer[i] = (sample * Short.MAX_VALUE).toInt().toShort()
+        }
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(buffer.size * 2)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+        try {
+            track.write(buffer, 0, buffer.size)
+            track.play()
+            Thread.sleep((durationSec * 1000 + 60).toLong())
+        } finally {
+            track.release()
+        }
+    }
 }

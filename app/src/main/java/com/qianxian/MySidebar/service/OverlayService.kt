@@ -430,6 +430,7 @@ class OverlayService : Service() {
             SidebarAction.OpenPicker -> {
                 // 侧边栏上侧滑 / 加号按钮：直接在侧边栏旁展开添加抽屉。
                 ServiceBridge.openPickerDrawer()
+                SidebarSound.playDrawer()
             }
             SidebarAction.ClosePicker -> ServiceBridge.closePickerDrawer()
             is SidebarAction.AddApps -> {
