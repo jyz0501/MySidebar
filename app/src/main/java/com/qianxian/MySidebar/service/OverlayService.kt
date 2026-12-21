@@ -261,6 +261,25 @@ class OverlayService : Service() {
         handle.alpha = if (ServiceBridge.hostInForeground.value) HANDLE_ALPHA_VISIBLE else 0f
     }
 
+    /** 设置界面打开时把手势条重新入窗，使其位于侧边栏面板和设置窗之上，调参数时不被遮挡。 */
+    private fun bringHandleToFront() {
+        val handle = handleView ?: return
+        val params = sidebarWindow.handleParams(AppContainer.settings.current())
+        runCatching { windowManager.removeViewImmediate(handle) }
+        runCatching { windowManager.addView(handle, params) }
+    }
+
+    /** 设置界面关闭后恢复“面板在手势条之上”的常规层级。 */
+    private fun restorePanelAboveHandle() {
+        val panel = panelView ?: return
+        val params = sidebarWindow.panelParams(
+            expanded.value && !ServiceBridge.previewMode.value && !ServiceBridge.demoActive.value
+        )
+        runCatching { windowManager.removeViewImmediate(panel) }
+        runCatching { windowManager.addView(panel, params) }
+        refreshPanelTouchFlags()
+    }
+
     private fun setExpanded(value: Boolean) {
         val settings = AppContainer.settings.current()
         val target = value && settings.masterEnabled && !settings.paused
@@ -368,6 +387,8 @@ class OverlayService : Service() {
             ServiceBridge.hostInForeground.value = true
             // 设置窗打开期间让侧边栏保持划出、遮罩透明且触摸穿透，实时看到调节效果。
             ServiceBridge.startPreview()
+            // 抬高手势条，避免被侧边栏面板/设置窗遮挡，调节边缘参数时始终可见。
+            bringHandleToFront()
         } catch (t: Throwable) {
             Log.w(TAG, "Unable to attach settings window", t)
             scrim?.let { runCatching { windowManager.removeViewImmediate(it) } }
@@ -387,6 +408,8 @@ class OverlayService : Service() {
         settingsLifecycleOwner = null
         ServiceBridge.hostInForeground.value = false
         ServiceBridge.stopPreview()
+        // 恢复常规层级：面板在上、手势条在下，避免手势条抢侧边栏触摸。
+        restorePanelAboveHandle()
         // 若面板里关闭了总开关，关闭面板后再退出服务，避免留下空转的常驻服务。
         if (!AppContainer.settings.current().masterEnabled) stopSelf()
     }

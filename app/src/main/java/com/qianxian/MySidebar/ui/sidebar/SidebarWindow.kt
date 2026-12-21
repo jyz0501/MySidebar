@@ -36,6 +36,11 @@ class SidebarWindow(
     private val configVersion: StateFlow<Int>,
     private val onAction: (SidebarAction) -> Unit
 ) {
+    companion object {
+        /** 底边手势条长度占屏宽比例，与侧边停靠的“高度”设置分离。 */
+        private const val BOTTOM_LENGTH_RATIO = 0.30f
+    }
+
     private val density: Float get() = service.resources.displayMetrics.density
 
     /** 每次读取都取当前真实屏幕尺寸，横竖屏切换后仍准确。 */
@@ -85,8 +90,7 @@ class SidebarWindow(
                     gravity = Gravity.BOTTOM or
                         (if (settings.slidePosition == SlidePosition.BOTTOM_LEFT) Gravity.START else Gravity.END)
                     x = 0
-                    // 略微上移，避开车机底部系统栏/其它手势应用的触摸抢占。
-                    y = (120f * density).roundToInt()
+                    y = 0
                 }
                 SlidePosition.FOLLOW -> {
                     gravity = when (settings.anchor) {
@@ -141,8 +145,7 @@ class SidebarWindow(
                 gravity = Gravity.BOTTOM or
                     (if (settings.slidePosition == SlidePosition.BOTTOM_LEFT) Gravity.START else Gravity.END)
                 x = 0
-                // 略微上移，避开车机底部系统栏/其它手势应用的触摸抢占。
-                y = (120f * density).roundToInt()
+                y = 0
             } else {
                 gravity = Gravity.TOP or (if (settings.side == Side.LEFT) Gravity.START else Gravity.END)
                 x = 0
@@ -155,9 +158,9 @@ class SidebarWindow(
         }
     }
 
-    private fun triggerLengthPx(settings: SidebarSettings): Float {
-        val total = if (settings.slidePosition == SlidePosition.FOLLOW) screenHeightPx else screenWidthPx
-        return total * settings.triggerHeightPercent / 100f
+    private fun triggerLengthPx(settings: SidebarSettings): Float = when (settings.slidePosition) {
+        SlidePosition.FOLLOW -> screenHeightPx * settings.triggerHeightPercent / 100f
+        SlidePosition.BOTTOM_LEFT, SlidePosition.BOTTOM_RIGHT -> screenWidthPx * BOTTOM_LENGTH_RATIO
     }
 
     fun panelParams(isExpanded: Boolean): WindowManager.LayoutParams =
