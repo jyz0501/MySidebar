@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.qianxian.MySidebar.AppContainer
 import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.Side
+import com.qianxian.MySidebar.data.SlidePosition
 import com.qianxian.MySidebar.ui.theme.Purple
 import com.qianxian.MySidebar.ui.theme.PurpleLight
 import com.qianxian.MySidebar.ui.theme.Teal
@@ -60,6 +61,7 @@ import kotlinx.coroutines.delay
 fun GuideBubble(onDismiss: () -> Unit) {
     val settings by AppContainer.settings.settings.collectAsState()
     val side = settings.side
+    val bottomSlide = settings.slidePosition != SlidePosition.FOLLOW
 
     val breathing = rememberInfiniteTransition(label = "guide-breathing")
     val glow by breathing.animateFloat(
@@ -125,7 +127,7 @@ fun GuideBubble(onDismiss: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(
-                        R.string.guide_hint,
+                        if (bottomSlide) R.string.guide_hint_bottom else R.string.guide_hint,
                         stringResource(if (side == Side.LEFT) R.string.side_left else R.string.side_right)
                     ),
                     color = TextSecondary,

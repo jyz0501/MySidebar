@@ -25,6 +25,7 @@ object ConfigExporter {
             .put("paused", s.paused)
             .put("side", s.side.name)
             .put("anchor", s.anchor.name)
+            .put("slidePosition", s.slidePosition.name)
             .put("panelWidthDp", s.panelWidthDp)
             .put("panelHeightPercent", s.panelHeightPercent)
             .put("panelAlpha", s.panelAlpha.toDouble())
@@ -72,6 +73,9 @@ object ConfigExporter {
                 anchor = VerticalAnchor.values().firstOrNull {
                     it.name.equals(o.optString("anchor", ""), ignoreCase = true)
                 } ?: VerticalAnchor.CENTER,
+                slidePosition = SlidePosition.entries.firstOrNull {
+                    it.name.equals(o.optString("slidePosition", ""), ignoreCase = true)
+                } ?: SlidePosition.FOLLOW,
                 panelWidthDp = o.optInt("panelWidthDp", 65),
                 panelHeightPercent = o.optInt("panelHeightPercent", 66),
                 panelAlpha = o.optDouble("panelAlpha", 0.92).toFloat(),

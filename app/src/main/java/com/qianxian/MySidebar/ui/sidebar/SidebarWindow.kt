@@ -15,6 +15,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import com.qianxian.MySidebar.AppContainer
 import com.qianxian.MySidebar.data.Side
 import com.qianxian.MySidebar.data.SidebarSettings
+import com.qianxian.MySidebar.data.SlidePosition
 import com.qianxian.MySidebar.data.VerticalAnchor
 import com.qianxian.MySidebar.ui.theme.MySidebarTheme
 import com.qianxian.MySidebar.util.EdgeGestureDetector
@@ -39,6 +40,7 @@ class SidebarWindow(
 
     /** 每次读取都取当前真实屏幕尺寸，横竖屏切换后仍准确。 */
     private val screenHeightPx: Int get() = gestureConfig(service).screenHeightPx
+    private val screenWidthPx: Int get() = gestureConfig(service).screenWidthPx
 
     fun createPanelView(owner: OverlayLifecycleOwner): ComposeView = ComposeView(service).apply {
         attachOwners(this, owner)
@@ -78,13 +80,24 @@ class SidebarWindow(
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = when (settings.anchor) {
-                VerticalAnchor.TOP -> Gravity.TOP
-                VerticalAnchor.CENTER -> Gravity.CENTER_VERTICAL
-                VerticalAnchor.BOTTOM -> Gravity.BOTTOM
-            } or (if (settings.side == Side.LEFT) Gravity.START else Gravity.END)
-            x = (settings.panelWidthDp * density).roundToInt() + (10f * density).roundToInt()
-            y = 0
+            when (settings.slidePosition) {
+                SlidePosition.BOTTOM_LEFT, SlidePosition.BOTTOM_RIGHT -> {
+                    gravity = Gravity.BOTTOM or
+                        (if (settings.slidePosition == SlidePosition.BOTTOM_LEFT) Gravity.START else Gravity.END)
+                    x = 0
+                    // 略微上移，避开车机底部系统栏/其它手势应用的触摸抢占。
+                    y = (120f * density).roundToInt()
+                }
+                SlidePosition.FOLLOW -> {
+                    gravity = when (settings.anchor) {
+                        VerticalAnchor.TOP -> Gravity.TOP
+                        VerticalAnchor.CENTER -> Gravity.CENTER_VERTICAL
+                        VerticalAnchor.BOTTOM -> Gravity.BOTTOM
+                    } or (if (settings.side == Side.LEFT) Gravity.START else Gravity.END)
+                    x = (settings.panelWidthDp * density).roundToInt() + (10f * density).roundToInt()
+                    y = 0
+                }
+            }
         }
 
     fun createHandleView(onTrigger: () -> Unit): View {
@@ -111,11 +124,12 @@ class SidebarWindow(
     }
 
     fun handleParams(settings: SidebarSettings): WindowManager.LayoutParams {
-        val height = (screenHeightPx * settings.triggerHeightPercent / 100f).roundToInt()
-        val width = (14f * density).roundToInt().coerceAtLeast(8)
+        val thickness = (14f * density).roundToInt().coerceAtLeast(8)
+        val length = (triggerLengthPx(settings)).roundToInt().coerceAtLeast(8)
+        val horizontal = settings.slidePosition != SlidePosition.FOLLOW
         return WindowManager.LayoutParams(
-            width,
-            height,
+            if (horizontal) length else thickness,
+            if (horizontal) thickness else length,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -123,14 +137,27 @@ class SidebarWindow(
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or (if (settings.side == Side.LEFT) Gravity.START else Gravity.END)
-            x = 0
-            y = when (settings.anchor) {
-                VerticalAnchor.TOP -> 0
-                VerticalAnchor.CENTER -> (screenHeightPx - height) / 2
-                VerticalAnchor.BOTTOM -> screenHeightPx - height
+            if (horizontal) {
+                gravity = Gravity.BOTTOM or
+                    (if (settings.slidePosition == SlidePosition.BOTTOM_LEFT) Gravity.START else Gravity.END)
+                x = 0
+                // 略微上移，避开车机底部系统栏/其它手势应用的触摸抢占。
+                y = (120f * density).roundToInt()
+            } else {
+                gravity = Gravity.TOP or (if (settings.side == Side.LEFT) Gravity.START else Gravity.END)
+                x = 0
+                y = when (settings.anchor) {
+                    VerticalAnchor.TOP -> 0
+                    VerticalAnchor.CENTER -> (screenHeightPx - length) / 2
+                    VerticalAnchor.BOTTOM -> screenHeightPx - length
+                }
             }
         }
+    }
+
+    private fun triggerLengthPx(settings: SidebarSettings): Float {
+        val total = if (settings.slidePosition == SlidePosition.FOLLOW) screenHeightPx else screenWidthPx
+        return total * settings.triggerHeightPercent / 100f
     }
 
     fun panelParams(isExpanded: Boolean): WindowManager.LayoutParams =

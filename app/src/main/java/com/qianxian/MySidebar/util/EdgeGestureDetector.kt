@@ -7,30 +7,35 @@ import android.view.WindowManager
 import com.qianxian.MySidebar.AppContainer
 import com.qianxian.MySidebar.data.Side
 import com.qianxian.MySidebar.data.SidebarSettings
+import com.qianxian.MySidebar.data.SlidePosition
 
 data class GestureConfig(
     val side: Side,
+    val slidePosition: SlidePosition,
     val thresholdPx: Float,
+    val screenWidthPx: Int,
     val screenHeightPx: Int
 )
 
 /** 依据当前设置与真实屏幕尺寸计算手势参数。 */
 fun gestureConfig(context: Context, settings: SidebarSettings = AppContainer.settings.current()): GestureConfig {
     val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    val screenHeightPx = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        wm.currentWindowMetrics.bounds.height()
+    val bounds = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        wm.currentWindowMetrics.bounds
     } else {
         @Suppress("DEPRECATION")
         android.util.DisplayMetrics().let { metrics ->
             wm.defaultDisplay.getRealMetrics(metrics)
-            metrics.heightPixels
+            android.graphics.Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
         }
     }
     val density = context.resources.displayMetrics.density
     return GestureConfig(
         side = settings.side,
+        slidePosition = settings.slidePosition,
         thresholdPx = settings.edgeSensitivityDp * density,
-        screenHeightPx = screenHeightPx
+        screenWidthPx = bounds.width(),
+        screenHeightPx = bounds.height()
     )
 }
 
@@ -60,8 +65,12 @@ class EdgeGestureDetector(
                 val config = configProvider()
                 val dx = event.rawX - startX
                 val dy = event.rawY - startY
-                val swiped = if (config.side == Side.LEFT) dx >= config.thresholdPx
-                else -dx >= config.thresholdPx
+                val swiped = when (config.slidePosition) {
+                    SlidePosition.BOTTOM_LEFT, SlidePosition.BOTTOM_RIGHT -> -dy >= config.thresholdPx
+                    SlidePosition.FOLLOW ->
+                        if (config.side == Side.LEFT) dx >= config.thresholdPx
+                        else -dx >= config.thresholdPx
+                }
                 val tap = event.actionMasked == MotionEvent.ACTION_UP &&
                     kotlin.math.abs(dx) < 20f && kotlin.math.abs(dy) < 20f
                 if (swiped || tap) {

@@ -43,6 +43,8 @@
     <string name="position_right_top">右上方</string>
     <string name="position_right_center">右中方</string>
     <string name="position_right_bottom">右下方</string>
+    <string name="position_bottom_left">底边左侧</string>
+    <string name="position_bottom_right">底边右侧</string>
 
     <string name="add_apps">添加应用</string>
     <string name="settings">设置</string>
@@ -58,6 +60,7 @@
 
     <string name="guide_title">从这里唤出侧边栏</string>
     <string name="guide_hint">从屏幕%1$s侧边缘向内滑动，或轻点边缘细条即可唤出。</string>
+    <string name="guide_hint_bottom">从屏幕底边%1$s向上滑动，或轻点底部细条即可唤出。</string>
     <string name="side_left">左</string>
     <string name="side_right">右</string>
     <string name="got_it">知道了</string>

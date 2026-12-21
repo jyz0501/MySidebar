@@ -43,6 +43,8 @@
     <string name="position_right_top">Top-right</string>
     <string name="position_right_center">Middle-right</string>
     <string name="position_right_bottom">Bottom-right</string>
+    <string name="position_bottom_left">Bottom edge left</string>
+    <string name="position_bottom_right">Bottom edge right</string>
 
     <string name="add_apps">Add apps</string>
     <string name="settings">Settings</string>
@@ -58,6 +60,7 @@
 
     <string name="guide_title">Open the sidebar from here</string>
     <string name="guide_hint">Swipe inward from the %1$s edge, or tap the slim edge strip to open it.</string>
+    <string name="guide_hint_bottom">Swipe up from the bottom %1$s edge, or tap the bottom strip to open it.</string>
     <string name="side_left">left</string>
     <string name="side_right">right</string>
     <string name="got_it">Got it</string>

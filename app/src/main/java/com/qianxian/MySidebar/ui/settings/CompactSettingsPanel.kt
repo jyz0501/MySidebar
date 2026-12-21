@@ -52,6 +52,7 @@ import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.SettingsTheme
 import com.qianxian.MySidebar.data.Side
 import com.qianxian.MySidebar.data.SidebarSettings
+import com.qianxian.MySidebar.data.SlidePosition
 import com.qianxian.MySidebar.data.VerticalAnchor
 import com.qianxian.MySidebar.service.ServiceBridge
 import com.qianxian.MySidebar.service.ServiceController
@@ -134,19 +135,21 @@ fun CompactSettingsPanel(
         CompactSection(colors) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
-                    CheckBoxRow(stringResource(R.string.setting_auto_start), settings.autoStart, colors) {
+                    CompactCheckBox(stringResource(R.string.setting_auto_start), settings.autoStart, colors) {
                         AppContainer.settings.update { s -> s.copy(autoStart = it) }
                     }
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    CheckBoxRow(stringResource(R.string.setting_lock_screen_notification), settings.showNotificationIcon, colors) {
+                    CompactCheckBox(stringResource(R.string.setting_lock_screen_notification), settings.showNotificationIcon, colors) {
                         AppContainer.settings.update { s -> s.copy(showNotificationIcon = it) }
                         ServiceBridge.sync()
                     }
                 }
-            }
-            CheckBoxRow(stringResource(R.string.setting_first_demo), onboarding.demoEnabled, colors) {
-                AppContainer.settings.setDemoEnabled(it)
+                Box(modifier = Modifier.weight(1f)) {
+                    CompactCheckBox(stringResource(R.string.setting_first_demo), onboarding.demoEnabled, colors) {
+                        AppContainer.settings.setDemoEnabled(it)
+                    }
+                }
             }
         }
 
@@ -212,8 +215,14 @@ fun CompactSettingsPanel(
                     label = stringResource(R.string.setting_position),
                     selected = stringResource(positionLabelRes(settings)),
                     options = positionOptions(), colors = colors, modifier = Modifier.weight(1f)
-                ) { (side, anchor) ->
-                    AppContainer.settings.update { s -> s.copy(side = side, anchor = anchor) }
+                ) { option ->
+                    AppContainer.settings.update { s ->
+                        s.copy(
+                            side = option.side,
+                            anchor = option.anchor,
+                            slidePosition = option.slidePosition
+                        )
+                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 CheckBoxRow(stringResource(R.string.setting_vibration), settings.vibrationEnabled, colors) {
@@ -243,27 +252,39 @@ fun CompactSettingsPanel(
 private fun SettingsTheme.labelRes(): Int =
     if (this == SettingsTheme.LIGHT) R.string.theme_light else R.string.theme_dark
 
-private fun positionLabelRes(s: SidebarSettings): Int = when (s.side) {
-    Side.LEFT -> when (s.anchor) {
-        VerticalAnchor.TOP -> R.string.position_left_top
-        VerticalAnchor.CENTER -> R.string.position_left_center
-        VerticalAnchor.BOTTOM -> R.string.position_left_bottom
-    }
-    Side.RIGHT -> when (s.anchor) {
-        VerticalAnchor.TOP -> R.string.position_right_top
-        VerticalAnchor.CENTER -> R.string.position_right_center
-        VerticalAnchor.BOTTOM -> R.string.position_right_bottom
+private data class PositionOption(
+    val side: Side,
+    val anchor: VerticalAnchor,
+    val slidePosition: SlidePosition
+)
+
+private fun positionLabelRes(s: SidebarSettings): Int = when (s.slidePosition) {
+    SlidePosition.BOTTOM_LEFT -> R.string.position_bottom_left
+    SlidePosition.BOTTOM_RIGHT -> R.string.position_bottom_right
+    SlidePosition.FOLLOW -> when (s.side) {
+        Side.LEFT -> when (s.anchor) {
+            VerticalAnchor.TOP -> R.string.position_left_top
+            VerticalAnchor.CENTER -> R.string.position_left_center
+            VerticalAnchor.BOTTOM -> R.string.position_left_bottom
+        }
+        Side.RIGHT -> when (s.anchor) {
+            VerticalAnchor.TOP -> R.string.position_right_top
+            VerticalAnchor.CENTER -> R.string.position_right_center
+            VerticalAnchor.BOTTOM -> R.string.position_right_bottom
+        }
     }
 }
 
 @Composable
-private fun positionOptions(): List<Pair<String, Pair<Side, VerticalAnchor>>> = listOf(
-    stringResource(R.string.position_left_top) to (Side.LEFT to VerticalAnchor.TOP),
-    stringResource(R.string.position_left_center) to (Side.LEFT to VerticalAnchor.CENTER),
-    stringResource(R.string.position_left_bottom) to (Side.LEFT to VerticalAnchor.BOTTOM),
-    stringResource(R.string.position_right_top) to (Side.RIGHT to VerticalAnchor.TOP),
-    stringResource(R.string.position_right_center) to (Side.RIGHT to VerticalAnchor.CENTER),
-    stringResource(R.string.position_right_bottom) to (Side.RIGHT to VerticalAnchor.BOTTOM)
+private fun positionOptions(): List<Pair<String, PositionOption>> = listOf(
+    stringResource(R.string.position_left_top) to PositionOption(Side.LEFT, VerticalAnchor.TOP, SlidePosition.FOLLOW),
+    stringResource(R.string.position_left_center) to PositionOption(Side.LEFT, VerticalAnchor.CENTER, SlidePosition.FOLLOW),
+    stringResource(R.string.position_left_bottom) to PositionOption(Side.LEFT, VerticalAnchor.BOTTOM, SlidePosition.FOLLOW),
+    stringResource(R.string.position_right_top) to PositionOption(Side.RIGHT, VerticalAnchor.TOP, SlidePosition.FOLLOW),
+    stringResource(R.string.position_right_center) to PositionOption(Side.RIGHT, VerticalAnchor.CENTER, SlidePosition.FOLLOW),
+    stringResource(R.string.position_right_bottom) to PositionOption(Side.RIGHT, VerticalAnchor.BOTTOM, SlidePosition.FOLLOW),
+    stringResource(R.string.position_bottom_left) to PositionOption(Side.LEFT, VerticalAnchor.CENTER, SlidePosition.BOTTOM_LEFT),
+    stringResource(R.string.position_bottom_right) to PositionOption(Side.RIGHT, VerticalAnchor.CENTER, SlidePosition.BOTTOM_RIGHT)
 )
 
 @Composable
@@ -366,6 +387,30 @@ private fun CheckBoxRow(label: String, checked: Boolean, colors: PanelColors, on
             modifier = Modifier.size(28.dp)
         )
         Text(label, color = colors.primary, fontSize = 12.sp)
+    }
+}
+
+/** 常规设置三项同行时使用：更小的复选框与字号，避免 300dp 面板内文字被挤压。 */
+@Composable
+private fun CompactCheckBox(
+    label: String,
+    checked: Boolean,
+    colors: PanelColors,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.clickable { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = CheckboxDefaults.colors(
+                checkedColor = Teal, uncheckedColor = colors.secondary, checkmarkColor = Color.White
+            ),
+            modifier = Modifier.size(20.dp)
+        )
+        Text(label, color = colors.primary, fontSize = 9.sp, maxLines = 1)
     }
 }
 

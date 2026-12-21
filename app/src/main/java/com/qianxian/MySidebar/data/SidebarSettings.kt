@@ -6,6 +6,13 @@ enum class Side { LEFT, RIGHT }
 /** 侧边栏在屏幕纵向的停靠位置，与 [Side] 组合成左上/左中/左下/右上/右中/右下六种。 */
 enum class VerticalAnchor { TOP, CENTER, BOTTOM }
 
+/**
+ * 滑出（边缘手势条）位置。
+ * FOLLOW 表示跟随侧边栏停靠位置；底边左侧/右侧时手势条横放在屏幕底边，
+ * 但侧边栏本体仍停靠在对应侧边中部。
+ */
+enum class SlidePosition { FOLLOW, BOTTOM_LEFT, BOTTOM_RIGHT }
+
 /** 设置悬浮窗的配色：明亮 / 暗色，与截图中「颜色」下拉一致。 */
 enum class SettingsTheme { LIGHT, DARK }
 
@@ -27,6 +34,7 @@ data class SidebarSettings(
     val paused: Boolean = false,
     val side: Side = Side.LEFT,
     val anchor: VerticalAnchor = VerticalAnchor.CENTER,
+    val slidePosition: SlidePosition = SlidePosition.FOLLOW,
     val panelWidthDp: Int = 65,
     val panelHeightPercent: Int = 66,
     val panelAlpha: Float = 0.92f,
