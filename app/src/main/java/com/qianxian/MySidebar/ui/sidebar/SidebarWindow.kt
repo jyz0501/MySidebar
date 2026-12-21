@@ -127,7 +127,7 @@ class SidebarWindow(
         }
     }
 
-    fun handleParams(settings: SidebarSettings): WindowManager.LayoutParams {
+    fun handleParams(settings: SidebarSettings, touchable: Boolean = true): WindowManager.LayoutParams {
         val thickness = (14f * density).roundToInt().coerceAtLeast(8)
         val length = (triggerLengthPx(settings)).roundToInt().coerceAtLeast(8)
         val horizontal = settings.slidePosition != SlidePosition.FOLLOW
@@ -138,7 +138,8 @@ class SidebarWindow(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                (if (touchable) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
             PixelFormat.TRANSLUCENT
         ).apply {
             if (horizontal) {

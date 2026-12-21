@@ -108,10 +108,11 @@ class OverlayService : Service() {
             AppContainer.settings.settings.collect { applySettings(it) }
         }
         scope.launch {
-            // 设置界面进出前台时同步手势条的显示与隐藏。
+            // 设置界面进出前台时同步手势条的显示与触摸属性。
             ServiceBridge.hostInForeground.collect { _ ->
                 val hv = handleView ?: return@collect
                 applyHandleVisibility(hv, AppContainer.settings.current())
+                refreshHandleParams()
             }
         }
         scope.launch {
@@ -204,11 +205,7 @@ class OverlayService : Service() {
         }
         val handle = handleView ?: return
         applyHandleVisibility(handle, settings)
-        try {
-            windowManager.updateViewLayout(handle, sidebarWindow.handleParams(settings))
-        } catch (t: Throwable) {
-            Log.w(TAG, "update handle params failed", t)
-        }
+        refreshHandleParams()
         guideView?.let { view ->
             try {
                 windowManager.updateViewLayout(view, sidebarWindow.guideParams(settings))
@@ -261,23 +258,30 @@ class OverlayService : Service() {
         handle.alpha = if (ServiceBridge.hostInForeground.value) HANDLE_ALPHA_VISIBLE else 0f
     }
 
+    /** 设置界面在前台时手势条只显示不接收触摸，避免遮挡设置窗/车机底栏的实际控制区。 */
+    private fun refreshHandleParams() {
+        val handle = handleView ?: return
+        val params = sidebarWindow.handleParams(
+            AppContainer.settings.current(),
+            touchable = !ServiceBridge.hostInForeground.value
+        )
+        runCatching { windowManager.updateViewLayout(handle, params) }
+    }
+
     /** 设置界面打开时把手势条重新入窗，使其位于侧边栏面板和设置窗之上，调参数时不被遮挡。 */
     private fun bringHandleToFront() {
         val handle = handleView ?: return
-        val params = sidebarWindow.handleParams(AppContainer.settings.current())
+        val params = sidebarWindow.handleParams(AppContainer.settings.current(), touchable = false)
         runCatching { windowManager.removeViewImmediate(handle) }
         runCatching { windowManager.addView(handle, params) }
     }
 
-    /** 设置界面关闭后恢复“面板在手势条之上”的常规层级。 */
-    private fun restorePanelAboveHandle() {
-        val panel = panelView ?: return
-        val params = sidebarWindow.panelParams(
-            expanded.value && !ServiceBridge.previewMode.value && !ServiceBridge.demoActive.value
-        )
-        runCatching { windowManager.removeViewImmediate(panel) }
-        runCatching { windowManager.addView(panel, params) }
-        refreshPanelTouchFlags()
+    /** 设置界面关闭后把手势条重新入窗放回下层，恢复“面板在上”的常规层级，不动面板本身。 */
+    private fun sendHandleToBack() {
+        val handle = handleView ?: return
+        val params = sidebarWindow.handleParams(AppContainer.settings.current(), touchable = true)
+        runCatching { windowManager.removeViewImmediate(handle) }
+        runCatching { windowManager.addView(handle, params) }
     }
 
     private fun setExpanded(value: Boolean) {
@@ -408,8 +412,10 @@ class OverlayService : Service() {
         settingsLifecycleOwner = null
         ServiceBridge.hostInForeground.value = false
         ServiceBridge.stopPreview()
+        // 设置窗关闭后手势条恢复可触摸。
+        refreshHandleParams()
         // 恢复常规层级：面板在上、手势条在下，避免手势条抢侧边栏触摸。
-        restorePanelAboveHandle()
+        sendHandleToBack()
         // 若面板里关闭了总开关，关闭面板后再退出服务，避免留下空转的常驻服务。
         if (!AppContainer.settings.current().masterEnabled) stopSelf()
     }
