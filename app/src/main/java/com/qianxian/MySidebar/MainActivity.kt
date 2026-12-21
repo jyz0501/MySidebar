@@ -53,10 +53,13 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { tryOpenFloatingSettings() }
 
+    private var opened = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 权限已就绪时完全不渲染内容，避免全屏入口一闪而过。
+        if (tryOpenFloatingSettings()) return
         setContent { MySidebarTheme { PermissionGuide { requestOverlay() } } }
-        tryOpenFloatingSettings()
     }
 
     override fun onResume() {
@@ -64,24 +67,29 @@ class MainActivity : ComponentActivity() {
         tryOpenFloatingSettings()
     }
 
-    private fun tryOpenFloatingSettings() {
-        if (!Permissions.canDrawOverlays(this)) return
+    /** 返回 true 表示本次入口已消费（已打开设置或正在等待权限回调），无需显示权限引导页。 */
+    private fun tryOpenFloatingSettings(): Boolean {
+        if (opened) return true
+        if (!Permissions.canDrawOverlays(this)) return false
         if (!Permissions.notificationPermissionGranted(this)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            return
+            return true
         }
         openFloatingSettings()
+        return true
     }
 
     private fun openFloatingSettings() {
-        if (!Permissions.canDrawOverlays(this)) return
+        if (opened || !Permissions.canDrawOverlays(this)) return
+        opened = true
         // 只走 openSettings：sync 在总开关关闭时是 stop()，与随后的 start 形成竞态。
         ServiceBridge.hostInForeground.value = true
         ServiceController.openSettings(this)
         OnboardingController.play(this)
         finish()
+        overridePendingTransition(0, 0)
     }
 
     private fun requestOverlay() {

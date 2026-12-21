@@ -109,6 +109,7 @@ fun CompactSettingsPanel(
     maxHeightDp: Int = 520
 ) {
     val settings by AppContainer.settings.settings.collectAsState()
+    val onboarding by AppContainer.settings.onboarding.collectAsState()
     val context = LocalContext.current
     val colors = panelColors(settings.settingsTheme)
 
@@ -143,6 +144,9 @@ fun CompactSettingsPanel(
                         ServiceBridge.sync()
                     }
                 }
+            }
+            CheckBoxRow(stringResource(R.string.setting_first_demo), onboarding.demoEnabled, colors) {
+                AppContainer.settings.setDemoEnabled(it)
             }
         }
 

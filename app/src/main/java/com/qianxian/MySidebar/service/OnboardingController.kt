@@ -27,6 +27,7 @@ object OnboardingController {
     private var demoJob: Job? = null
 
     fun play(context: Context) {
+        if (!AppContainer.settings.onboarding.value.demoEnabled) return
         if (AppContainer.settings.onboarding.value.demoPlayed) return
         if (demoJob?.isActive == true) return
 
@@ -39,6 +40,7 @@ object OnboardingController {
                 true
             } ?: false
             if (!ready) return@launch
+            if (!AppContainer.settings.onboarding.value.demoEnabled) return@launch
             if (AppContainer.settings.onboarding.value.demoPlayed) return@launch
             if (!isReady(appContext)) return@launch
 

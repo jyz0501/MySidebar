@@ -18,6 +18,7 @@
     <string name="section_general">General</string>
     <string name="setting_auto_start">Start on boot</string>
     <string name="setting_lock_screen_notification">Show on lock screen</string>
+    <string name="setting_first_demo">First-run demo</string>
     <string name="section_sidebar">Sidebar</string>
     <string name="setting_width">Width</string>
     <string name="setting_height">Height</string>

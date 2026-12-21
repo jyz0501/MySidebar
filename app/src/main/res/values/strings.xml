@@ -18,6 +18,7 @@
     <string name="section_general">常规设置</string>
     <string name="setting_auto_start">开机启动</string>
     <string name="setting_lock_screen_notification">锁屏显示通知</string>
+    <string name="setting_first_demo">首次演示</string>
     <string name="section_sidebar">侧边栏设置</string>
     <string name="setting_width">宽度</string>
     <string name="setting_height">高度</string>

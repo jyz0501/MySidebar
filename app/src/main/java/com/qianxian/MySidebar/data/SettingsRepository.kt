@@ -25,7 +25,8 @@ private val Context.sidebarDataStore: DataStore<Preferences> by preferencesDataS
  */
 data class OnboardingFlags(
     val demoPlayed: Boolean = false,
-    val guideDismissed: Boolean = false
+    val guideDismissed: Boolean = false,
+    val demoEnabled: Boolean = true
 )
 
 private data class InitialState(
@@ -46,6 +47,7 @@ class SettingsRepository(
         private val CONFIG_KEY = stringPreferencesKey("config_json")
         private val DEMO_PLAYED_KEY = booleanPreferencesKey("demo_played")
         private val GUIDE_DISMISSED_KEY = booleanPreferencesKey("guide_dismissed")
+        private val DEMO_ENABLED_KEY = booleanPreferencesKey("demo_enabled")
         private val SETTINGS_WINDOW_X_KEY = intPreferencesKey("settings_window_x")
         private val SETTINGS_WINDOW_Y_KEY = intPreferencesKey("settings_window_y")
     }
@@ -91,7 +93,8 @@ class SettingsRepository(
                 settings = ConfigExporter.decode(prefs[CONFIG_KEY]),
                 onboarding = OnboardingFlags(
                     demoPlayed = prefs[DEMO_PLAYED_KEY] ?: false,
-                    guideDismissed = prefs[GUIDE_DISMISSED_KEY] ?: false
+                    guideDismissed = prefs[GUIDE_DISMISSED_KEY] ?: false,
+                    demoEnabled = prefs[DEMO_ENABLED_KEY] ?: true
                 )
             )
         } catch (t: Throwable) {
@@ -121,6 +124,8 @@ class SettingsRepository(
 
     fun dismissGuide() = updateOnboarding { it.copy(guideDismissed = true) }
 
+    fun setDemoEnabled(enabled: Boolean) = updateOnboarding { it.copy(demoEnabled = enabled) }
+
     private fun updateOnboarding(transform: (OnboardingFlags) -> OnboardingFlags) {
         val next = transform(_onboarding.value)
         if (next == _onboarding.value) return
@@ -130,6 +135,7 @@ class SettingsRepository(
                 context.sidebarDataStore.edit {
                     it[DEMO_PLAYED_KEY] = next.demoPlayed
                     it[GUIDE_DISMISSED_KEY] = next.guideDismissed
+                    it[DEMO_ENABLED_KEY] = next.demoEnabled
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "persist onboarding failed", t)
