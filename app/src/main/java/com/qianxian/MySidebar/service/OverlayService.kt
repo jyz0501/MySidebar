@@ -431,7 +431,7 @@ class OverlayService : Service() {
                 val chosen = action.packages.toSet()
                 val labels = action.packages.zip(action.labels).toMap()
                 AppContainer.settings.update { current ->
-                    val kept = current.icons.filter { it.locked || it.packageName in chosen }
+                    val kept = current.icons.filter { it.packageName in chosen }
                     val keptPackages = kept.map { it.packageName }.toSet()
                     val added = action.packages.filterNot { it in keptPackages }
                         .map { IconEntry(it, labels[it].orEmpty()) }
@@ -457,7 +457,7 @@ class OverlayService : Service() {
                 val list = current.icons.toMutableList()
                 val from = list.indexOfFirst { it.packageName == action.packageName }
                 val to = from + action.delta
-                if (from < 0 || to !in list.indices || list[from].locked || list[to].locked) {
+                if (from < 0 || to !in list.indices || AppContainer.settings.current().lockItems) {
                     current
                 } else {
                     val item = list.removeAt(from)

@@ -155,17 +155,10 @@ class SettingsRepository(
         }
     }
 
-    /** 首次启动插入默认图标；之后只补齐缺失的固定锁定应用，未安装的一律跳过。 */
+    /** 仅首次启动插入默认图标；之后不再强行补回任何应用。 */
     suspend fun ensureDefaults(apps: AppRepository) {
-        if (_settings.value.icons.isEmpty()) {
-            val defaults = apps.defaultIconEntries()
-            if (defaults.isNotEmpty()) update { it.copy(icons = defaults) }
-            return
-        }
-        val pinned = apps.pinnedEntries()
-        if (pinned.isEmpty()) return
-        val missing = pinned.filter { p -> _settings.value.icons.none { it.packageName == p.packageName } }
-        if (missing.isEmpty()) return
-        update { s -> s.copy(icons = (s.icons + missing).take(40)) }
+        if (_settings.value.icons.isNotEmpty()) return
+        val defaults = apps.defaultIconEntries()
+        if (defaults.isNotEmpty()) update { it.copy(icons = defaults) }
     }
 }

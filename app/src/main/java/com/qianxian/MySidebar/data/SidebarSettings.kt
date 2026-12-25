@@ -13,14 +13,13 @@ enum class VerticalAnchor { TOP, CENTER, BOTTOM }
  */
 enum class SlidePosition { FOLLOW, BOTTOM_LEFT, BOTTOM_RIGHT }
 
-/** 设置悬浮窗的配色：明亮 / 暗色，与截图中「颜色」下拉一致。 */
-enum class SettingsTheme { LIGHT, DARK }
+/** 界面配色：跟随系统自动 / 明亮 / 暗色。 */
+enum class SettingsTheme { AUTO, LIGHT, DARK }
 
-/** 侧边栏上的一个应用快捷方式。locked 为 true 时不可删除、不可移动。 */
+/** 侧边栏上的一个应用快捷方式。锁定状态由全局 [SidebarSettings.lockItems] 统一控制。 */
 data class IconEntry(
     val packageName: String,
     val label: String = "",
-    val locked: Boolean = false,
     /** 可选启动组件，形如 "com.autolink.engineermode/.MainActivity"；为空时使用包的默认入口。 */
     val component: String? = null
 )
@@ -53,7 +52,7 @@ data class SidebarSettings(
     /** 图标是否锁定不可拖动/删除（对应截图「侧边栏设置 · 锁定项目」）。 */
     val lockItems: Boolean = false,
     /** 设置悬浮窗配色：明亮 / 暗色。 */
-    val settingsTheme: SettingsTheme = SettingsTheme.DARK,
+    val settingsTheme: SettingsTheme = SettingsTheme.AUTO,
     val icons: List<IconEntry> = emptyList()
 ) {
     fun sanitized(): SidebarSettings = copy(

@@ -2,6 +2,7 @@
 
 package com.qianxian.MySidebar.ui.sidebar
 
+import android.content.res.Configuration
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,8 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -72,8 +72,10 @@ import com.qianxian.MySidebar.data.SidebarSettings
 import com.qianxian.MySidebar.data.VerticalAnchor
 import com.qianxian.MySidebar.service.ServiceBridge
 import com.qianxian.MySidebar.ui.theme.Purple
-import com.qianxian.MySidebar.ui.theme.Teal
+import com.qianxian.MySidebar.ui.theme.SidebarThemeColors
 import com.qianxian.MySidebar.ui.theme.TextSecondary
+import com.qianxian.MySidebar.ui.theme.resolve
+import com.qianxian.MySidebar.ui.theme.sidebarThemeColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
@@ -107,6 +109,9 @@ fun SidebarRoot(
     val preview by ServiceBridge.previewMode.collectAsState()
     val demo by ServiceBridge.demoActive.collectAsState()
     val screenHeightPx = remember(version) { screenHeightProvider() }
+    val systemDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val colors = sidebarThemeColors(settings.settingsTheme.resolve(systemDark))
 
     // 演示态与常驻预览态相互独立：演示结束只复位 demo，不会关掉外观页预览。
     val shown = expanded || preview || demo
@@ -193,7 +198,8 @@ fun SidebarRoot(
                         width = drawerWidth,
                         height = panelHeight,
                         existingPackages = settings.icons.map { it.packageName }.toSet(),
-                        lockedPackages = settings.icons.filter { it.locked }.map { it.packageName }.toSet(),
+                        colors = colors,
+                        locked = settings.lockItems,
                         onClose = { onAction(SidebarAction.ClosePicker) },
                         onApply = { picked ->
                             onAction(
@@ -208,6 +214,7 @@ fun SidebarRoot(
 
                 SidebarPanel(
                     settings = settings,
+                    colors = colors,
                     apps = apps,
                     modifier = Modifier
                         .width(settings.panelWidthDp.dp)
@@ -220,7 +227,8 @@ fun SidebarRoot(
                         width = drawerWidth,
                         height = panelHeight,
                         existingPackages = settings.icons.map { it.packageName }.toSet(),
-                        lockedPackages = settings.icons.filter { it.locked }.map { it.packageName }.toSet(),
+                        colors = colors,
+                        locked = settings.lockItems,
                         onClose = { onAction(SidebarAction.ClosePicker) },
                         onApply = { picked ->
                             onAction(
@@ -241,8 +249,9 @@ fun SidebarRoot(
 private fun PickerDrawer(
     width: androidx.compose.ui.unit.Dp,
     height: androidx.compose.ui.unit.Dp,
+    colors: SidebarThemeColors,
     existingPackages: Set<String>,
-    lockedPackages: Set<String>,
+    locked: Boolean,
     onClose: () -> Unit,
     onApply: (List<AppInfo>) -> Unit
 ) {
@@ -257,8 +266,9 @@ private fun PickerDrawer(
     ) {
         Box(modifier = Modifier.widthIn(min = 200.dp)) {
             SidebarAppDrawer(
+                colors = colors,
                 existingPackages = existingPackages,
-                lockedPackages = lockedPackages,
+                locked = locked,
                 onClose = onClose,
                 onApply = onApply,
                 modifier = Modifier.height(drawerHeight)
@@ -270,6 +280,7 @@ private fun PickerDrawer(
 @Composable
 private fun SidebarPanel(
     settings: SidebarSettings,
+    colors: SidebarThemeColors,
     apps: AppRepository,
     modifier: Modifier,
     onAction: (SidebarAction) -> Unit
@@ -288,13 +299,11 @@ private fun SidebarPanel(
         modifier = modifier
             .clip(shape)
             .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xEE28283C), Color(0xF2141420))
-                )
+                Brush.verticalGradient(listOf(colors.gradientTop, colors.gradientBottom))
             )
             .border(
                 1.dp,
-                Brush.verticalGradient(listOf(Color(0x55FFFFFF), Teal.copy(alpha = 0.35f))),
+                Brush.verticalGradient(listOf(colors.borderTop, colors.borderBottom)),
                 shape
             )
             .padding(horizontal = 5.dp, vertical = 8.dp),
@@ -314,7 +323,7 @@ private fun SidebarPanel(
                             val index = ((offset.y + scrollState.value) / height)
                                 .toInt()
                                 .coerceIn(0, list.lastIndex.coerceAtLeast(0))
-                            if (currentLockItems || list.isEmpty() || list[index].locked) {
+                            if (currentLockItems || list.isEmpty()) {
                                 draggedPkg = null
                             } else {
                                 draggedPkg = list[index].packageName
@@ -334,7 +343,7 @@ private fun SidebarPanel(
                             val from = list.indexOfFirst { it.packageName == pkg }
                             if (from < 0) return@detectDragGesturesAfterLongPress
                             val target = (from + steps).coerceIn(0, list.lastIndex)
-                            if (target != from && !list[target].locked) {
+                            if (target != from) {
                                 onAction(SidebarAction.Move(pkg, target - from))
                                 accumulated -= steps * height
                                 dragOffset = accumulated
@@ -373,6 +382,7 @@ private fun SidebarPanel(
                 settings.icons.forEach { entry ->
                     SidebarIconItem(
                         entry = entry,
+                        colors = colors,
                         apps = apps,
                         widthDp = settings.panelWidthDp,
                         dragging = draggingPackage == entry.packageName,
@@ -391,18 +401,18 @@ private fun SidebarPanel(
                 .padding(vertical = 6.dp)
                 .fillMaxWidth(0.6f)
                 .height(1.dp)
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, Purple, Color.Transparent)))
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, colors.divider, Color.Transparent)))
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SmallActionButton(Icons.Default.Add, Teal, stringResource(R.string.add_apps)) {
-                onAction(SidebarAction.OpenPicker)
-            }
-            SmallActionButton(Icons.Default.Settings, Purple, stringResource(R.string.settings)) {
+            SmallActionButton(
+                Icons.Default.Settings, Purple, colors.actionBackground,
+                stringResource(R.string.settings)
+            ) {
                 onAction(SidebarAction.OpenSettings)
             }
         }
@@ -412,6 +422,7 @@ private fun SidebarPanel(
 @Composable
 private fun SidebarIconItem(
     entry: IconEntry,
+    colors: SidebarThemeColors,
     apps: AppRepository,
     widthDp: Int,
     dragging: Boolean,
@@ -451,7 +462,7 @@ private fun SidebarIconItem(
                 modifier = Modifier
                     .size(boxSize)
                     .clip(RoundedCornerShape(15.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
+                    .background(colors.iconBackground)
                     .clickable { onAction(SidebarAction.Launch(entry.packageName, entry.component)) },
                 contentAlignment = Alignment.Center
             ) {
@@ -466,28 +477,16 @@ private fun SidebarIconItem(
                         modifier = Modifier
                             .size(iconSize)
                             .clip(CircleShape)
-                            .background(Purple.copy(alpha = 0.55f))
-                    )
-                }
-                if (entry.locked) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = stringResource(R.string.cd_locked),
-                        tint = Teal,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(2.dp)
-                            .size(11.dp)
+                            .background(colors.iconFallback)
                     )
                 }
             }
-
         }
 
         if (widthDp >= 62) {
             Text(
                 text = label,
-                color = TextSecondary,
+                color = colors.label,
                 fontSize = 9.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -504,6 +503,7 @@ private fun SidebarIconItem(
 private fun SmallActionButton(
     icon: ImageVector,
     tint: Color,
+    background: Color,
     description: String,
     onClick: () -> Unit
 ) {
@@ -511,7 +511,7 @@ private fun SmallActionButton(
         modifier = Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(background)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

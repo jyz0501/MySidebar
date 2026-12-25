@@ -16,7 +16,6 @@ object ConfigExporter {
                 JSONObject()
                     .put("packageName", it.packageName)
                     .put("label", it.label)
-                    .put("locked", it.locked)
                     .put("component", it.component ?: JSONObject.NULL)
             )
         }
@@ -56,7 +55,6 @@ object ConfigExporter {
                         IconEntry(
                             packageName = pkg,
                             label = item.optString("label", ""),
-                            locked = item.optBoolean("locked", false),
                             // 注意：不能使用 optString，JSON null 会被读成字符串 "null"，
                             // 导致持久化后的图标启动时拼出无效组件。
                             component = item.opt("component") as? String
@@ -88,7 +86,7 @@ object ConfigExporter {
                 lockItems = o.optBoolean("lockItems", false),
                 settingsTheme = SettingsTheme.entries.firstOrNull {
                     it.name.equals(o.optString("settingsTheme", ""), ignoreCase = true)
-                } ?: SettingsTheme.DARK,
+                } ?: SettingsTheme.AUTO,
                 icons = icons
             ).sanitized()
         } catch (t: Throwable) {

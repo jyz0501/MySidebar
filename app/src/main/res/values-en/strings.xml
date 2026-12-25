@@ -24,6 +24,7 @@
     <string name="setting_opacity">Opacity</string>
     <string name="setting_animation_speed">Animation speed</string>
     <string name="setting_color">Color</string>
+    <string name="theme_auto">Auto</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="setting_lock_items">Lock items</string>
@@ -49,10 +50,10 @@
     <string name="settings">Settings</string>
     <string name="cd_close">Close</string>
     <string name="search_apps">Search apps</string>
-    <string name="no_apps">No third-party apps</string>
+    <string name="no_apps">No apps available</string>
+    <string name="system_apps">System apps</string>
     <string name="apply_count">Apply %1$d</string>
     <string name="empty_icons">No icons yet</string>
-    <string name="cd_locked">Locked; cannot move</string>
 
     <string name="guide_title">Open the sidebar from here</string>
     <string name="guide_hint">Swipe inward from the %1$s edge, or tap the slim edge strip to open it.</string>

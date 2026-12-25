@@ -102,16 +102,14 @@ class AppRepository(private val context: Context) {
         packageName
     }
 
-    private data class DefaultIconSpec(val spec: String, val locked: Boolean)
-
-    /** 出厂默认图标，按当前车机配置：前三个固定锁定，后三个为预置应用。 */
+    /** 出厂默认图标：均为普通应用，不强制锁定；锁定只由后台「锁定项目」开关决定。 */
     private val defaultIconSpecs = listOf(
-        DefaultIconSpec("com.autolink.engineermode/.MainActivity", true),
-        DefaultIconSpec("com.yunpan.appmanage", true),
-        DefaultIconSpec("com.qianxian.adbmanager", true),
-        DefaultIconSpec("com.sfcar.launcher", false),
-        DefaultIconSpec("com.omarea.gesture", false),
-        DefaultIconSpec("com.tencent.qqmusiccar", false)
+        "com.autolink.engineermode/.MainActivity",
+        "com.yunpan.appmanage",
+        "com.qianxian.adbmanager",
+        "com.sfcar.launcher",
+        "com.omarea.gesture",
+        "com.tencent.qqmusiccar"
     )
 
     /** 固定应用是否已安装。未安装的一律忽略，界面与启动都不会因此出错。 */
@@ -122,21 +120,18 @@ class AppRepository(private val context: Context) {
         false
     }
 
-    private fun entriesFor(specs: List<DefaultIconSpec>): List<IconEntry> {
+    private fun entriesFor(specs: List<String>): List<IconEntry> {
         val result = ArrayList<IconEntry>(specs.size)
         for (item in specs) {
-            val pkg = item.spec.substringBefore('/')
+            val pkg = item.substringBefore('/')
             if (!isInstalled(pkg)) continue
-            val component = item.spec.substringAfter('/', "").ifBlank { null }
-            result.add(IconEntry(pkg, labelFor(pkg), locked = item.locked, component = component))
+            val component = item.substringAfter('/', "").ifBlank { null }
+            result.add(IconEntry(pkg, labelFor(pkg), component = component))
         }
         return result
     }
 
-    /** 固定应用中已安装的那些，构造为锁定条目。 */
-    fun pinnedEntries(): List<IconEntry> = entriesFor(defaultIconSpecs.filter { it.locked })
-
-    /** 出厂默认图标：固定锁定应用 + 预置应用，未安装的自动跳过。 */
+    /** 出厂默认图标：未安装的自动跳过，均不带单项锁定。 */
     suspend fun defaultIconEntries(): List<IconEntry> = entriesFor(defaultIconSpecs)
 
     /**

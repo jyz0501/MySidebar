@@ -2,6 +2,7 @@
 
 package com.qianxian.MySidebar.ui.settings
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,6 +62,7 @@ import com.qianxian.MySidebar.service.ServiceController
 import com.qianxian.MySidebar.ui.theme.Purple
 import com.qianxian.MySidebar.ui.theme.PurpleLight
 import com.qianxian.MySidebar.ui.theme.Teal
+import com.qianxian.MySidebar.ui.theme.resolve
 import com.qianxian.MySidebar.util.Permissions
 import kotlin.math.roundToInt
 
@@ -113,7 +116,9 @@ fun CompactSettingsPanel(
     val settings by AppContainer.settings.settings.collectAsState()
     val onboarding by AppContainer.settings.onboarding.collectAsState()
     val context = LocalContext.current
-    val colors = panelColors(settings.settingsTheme)
+    val systemDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val colors = panelColors(settings.settingsTheme.resolve(systemDark))
 
     Column(
         modifier = Modifier
@@ -184,6 +189,7 @@ fun CompactSettingsPanel(
                     label = stringResource(R.string.setting_color),
                     selected = stringResource(settings.settingsTheme.labelRes()),
                     options = listOf(
+                        stringResource(R.string.theme_auto) to SettingsTheme.AUTO,
                         stringResource(R.string.theme_light) to SettingsTheme.LIGHT,
                         stringResource(R.string.theme_dark) to SettingsTheme.DARK
                     ),
@@ -250,8 +256,11 @@ fun CompactSettingsPanel(
     }
 }
 
-private fun SettingsTheme.labelRes(): Int =
-    if (this == SettingsTheme.LIGHT) R.string.theme_light else R.string.theme_dark
+private fun SettingsTheme.labelRes(): Int = when (this) {
+    SettingsTheme.AUTO -> R.string.theme_auto
+    SettingsTheme.LIGHT -> R.string.theme_light
+    SettingsTheme.DARK -> R.string.theme_dark
+}
 
 private data class PositionOption(
     val side: Side,

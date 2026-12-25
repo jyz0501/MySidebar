@@ -24,6 +24,7 @@
     <string name="setting_opacity">透明度</string>
     <string name="setting_animation_speed">动画速度</string>
     <string name="setting_color">颜色</string>
+    <string name="theme_auto">自动</string>
     <string name="theme_light">明亮</string>
     <string name="theme_dark">暗色</string>
     <string name="setting_lock_items">锁定项目</string>
@@ -49,10 +50,10 @@
     <string name="settings">设置</string>
     <string name="cd_close">关闭</string>
     <string name="search_apps">搜索应用</string>
-    <string name="no_apps">没有第三方应用</string>
+    <string name="no_apps">没有可添加的应用</string>
+    <string name="system_apps">系统应用</string>
     <string name="apply_count">应用 %1$d 个</string>
     <string name="empty_icons">暂无图标</string>
-    <string name="cd_locked">已锁定，不可拖动</string>
 
     <string name="guide_title">从这里唤出侧边栏</string>
     <string name="guide_hint">从屏幕%1$s侧边缘向内滑动，或轻点边缘细条即可唤出。</string>

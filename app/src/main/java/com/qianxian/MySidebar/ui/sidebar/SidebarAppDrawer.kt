@@ -3,6 +3,7 @@
 package com.qianxian.MySidebar.ui.sidebar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -26,7 +28,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,10 +49,8 @@ import com.qianxian.MySidebar.AppContainer
 import com.qianxian.MySidebar.R
 import com.qianxian.MySidebar.data.AppInfo
 import com.qianxian.MySidebar.ui.components.AppIcon
-import com.qianxian.MySidebar.ui.theme.Purple
+import com.qianxian.MySidebar.ui.theme.SidebarThemeColors
 import com.qianxian.MySidebar.ui.theme.Teal
-import com.qianxian.MySidebar.ui.theme.TextPrimary
-import com.qianxian.MySidebar.ui.theme.TextSecondary
 
 private data class DrawerApps(val loading: Boolean = true, val apps: List<AppInfo> = emptyList())
 
@@ -61,8 +60,9 @@ private data class DrawerApps(val loading: Boolean = true, val apps: List<AppInf
  */
 @Composable
 fun SidebarAppDrawer(
+    colors: SidebarThemeColors,
     existingPackages: Set<String>,
-    lockedPackages: Set<String>,
+    locked: Boolean = false,
     onClose: () -> Unit,
     onApply: (List<AppInfo>) -> Unit,
     modifier: Modifier = Modifier
@@ -74,47 +74,69 @@ fun SidebarAppDrawer(
     // 已添加应用默认勾选，取消勾选即从侧边栏移除。
     var selected by remember(existingPackages) { mutableStateOf(existingPackages) }
 
-    // 展示完整第三方应用列表（含已添加应用）。
+    // 展示完整应用列表（含已添加应用）：第三方应用在前，系统应用在分割线之后。
     val filtered = remember(state.apps, query) {
-        state.apps
-            .filter { !it.isSystem }
-            .filter {
-                query.isBlank() ||
-                    it.label.contains(query, ignoreCase = true) ||
-                    it.packageName.contains(query, ignoreCase = true)
-            }
+        state.apps.filter {
+            query.isBlank() ||
+                it.label.contains(query, ignoreCase = true) ||
+                it.packageName.contains(query, ignoreCase = true)
+        }
     }
+    val thirdPartyApps = remember(filtered) { filtered.filter { !it.isSystem } }
+    val systemApps = remember(filtered) { filtered.filter { it.isSystem } }
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xF228283C), Color(0xF2141420))))
+            .background(Brush.verticalGradient(listOf(colors.gradientTop, colors.gradientBottom)))
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.add_apps), color = TextPrimary, fontSize = 13.sp)
+            Text(stringResource(R.string.add_apps), color = colors.title, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
             Icon(
                 Icons.Default.Close, contentDescription = stringResource(R.string.cd_close),
-                tint = TextSecondary,
+                tint = colors.secondary,
                 modifier = Modifier.size(16.dp).clickable(onClick = onClose)
             )
         }
 
         Spacer(Modifier.height(3.dp))
-        @Suppress("DEPRECATION")
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false
+        // 自定义单行输入框：避开 OutlinedTextField 内部默认内边距/边框对占位文字的裁切。
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.searchBackground)
+                .border(1.dp, colors.searchBorder, RoundedCornerShape(8.dp))
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.CenterStart
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.search_apps), fontSize = 11.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(13.dp)) },
-                textStyle = TextStyle(fontSize = 11.sp, color = TextPrimary),
-                modifier = Modifier.fillMaxWidth().height(34.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Icon(
+                    Icons.Default.Search, contentDescription = null,
+                    tint = colors.secondary, modifier = Modifier.size(13.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        Text(
+                            stringResource(R.string.search_apps),
+                            fontSize = 11.sp,
+                            color = colors.secondary,
+                            maxLines = 1
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 11.sp, color = colors.title),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(6.dp))
@@ -126,10 +148,10 @@ fun SidebarAppDrawer(
                     color = Teal,
                     modifier = Modifier.size(20.dp).align(Alignment.Center)
                 )
-            } else if (filtered.isEmpty()) {
+            } else if (thirdPartyApps.isEmpty() && systemApps.isEmpty()) {
                 Text(
                     stringResource(R.string.no_apps),
-                    color = TextSecondary,
+                    color = colors.secondary,
                     fontSize = 11.sp,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -138,11 +160,38 @@ fun SidebarAppDrawer(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    items(filtered, key = { it.packageName }) { app ->
+                    items(thirdPartyApps, key = { it.packageName }) { app ->
                         AppSelectRow(
                             app = app,
+                            colors = colors,
                             checked = app.packageName in selected,
-                            locked = app.packageName in lockedPackages
+                            locked = locked
+                        ) { checked ->
+                            selected = if (checked) selected + app.packageName else selected - app.packageName
+                        }
+                    }
+                    if (thirdPartyApps.isNotEmpty() && systemApps.isNotEmpty()) {
+                        item(key = "system-divider") {
+                            Column(modifier = Modifier.padding(vertical = 5.dp)) {
+                                Box(
+                                    Modifier.fillMaxWidth().height(1.dp)
+                                        .background(colors.searchBorder)
+                                )
+                                Text(
+                                    stringResource(R.string.system_apps),
+                                    color = colors.secondary,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                    items(systemApps, key = { it.packageName }) { app ->
+                        AppSelectRow(
+                            app = app,
+                            colors = colors,
+                            checked = app.packageName in selected,
+                            locked = locked
                         ) { checked ->
                             selected = if (checked) selected + app.packageName else selected - app.packageName
                         }
@@ -156,7 +205,7 @@ fun SidebarAppDrawer(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(9.dp))
-                .background(Teal.copy(alpha = 0.85f))
+                .background(colors.confirmBackground)
                 .clickable {
                     onApply(state.apps.filter { it.packageName in selected })
                     query = ""
@@ -166,7 +215,7 @@ fun SidebarAppDrawer(
         ) {
             Text(
                 stringResource(R.string.apply_count, selected.size),
-                color = Color(0xFF062421),
+                color = colors.confirmText,
                 fontSize = 12.sp
             )
         }
@@ -176,6 +225,7 @@ fun SidebarAppDrawer(
 @Composable
 private fun AppSelectRow(
     app: AppInfo,
+    colors: SidebarThemeColors,
     checked: Boolean,
     locked: Boolean,
     onToggle: (Boolean) -> Unit
@@ -184,7 +234,7 @@ private fun AppSelectRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(9.dp))
-            .background(if (checked) Purple.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.03f))
+            .background(if (checked) colors.rowSelected else colors.rowBackground)
             .clickable(enabled = !locked) { onToggle(!checked) }
             .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -193,13 +243,13 @@ private fun AppSelectRow(
             checked = checked,
             onCheckedChange = onToggle,
             enabled = !locked,
-            colors = CheckboxDefaults.colors(checkedColor = Teal, uncheckedColor = TextSecondary),
+            colors = CheckboxDefaults.colors(checkedColor = Teal, uncheckedColor = colors.secondary),
             modifier = Modifier.size(24.dp)
         )
         AppIcon(app.packageName, size = 26.dp)
         Spacer(Modifier.width(7.dp))
         Text(
-            app.label, color = TextPrimary, fontSize = 11.sp,
+            app.label, color = colors.title, fontSize = 11.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
