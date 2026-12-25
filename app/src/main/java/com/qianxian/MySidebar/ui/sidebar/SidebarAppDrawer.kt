@@ -62,28 +62,28 @@ private data class DrawerApps(val loading: Boolean = true, val apps: List<AppInf
 @Composable
 fun SidebarAppDrawer(
     existingPackages: Set<String>,
+    lockedPackages: Set<String>,
     onClose: () -> Unit,
-    onAdd: (List<AppInfo>) -> Unit,
+    onApply: (List<AppInfo>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by produceState(initialValue = DrawerApps()) {
         value = DrawerApps(loading = false, apps = AppContainer.apps.loadLaunchableApps())
     }
     var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf(setOf<String>()) }
+    // 已添加应用默认勾选，取消勾选即从侧边栏移除。
+    var selected by remember(existingPackages) { mutableStateOf(existingPackages) }
 
-    val filtered = remember(state.apps, query, existingPackages) {
+    // 展示完整第三方应用列表（含已添加应用）。
+    val filtered = remember(state.apps, query) {
         state.apps
-            .filter { it.packageName !in existingPackages }
+            .filter { !it.isSystem }
             .filter {
                 query.isBlank() ||
                     it.label.contains(query, ignoreCase = true) ||
                     it.packageName.contains(query, ignoreCase = true)
             }
     }
-    // 第三方应用优先展示，系统应用置于分割线之后。
-    val thirdPartyApps = remember(filtered) { filtered.filter { !it.isSystem } }
-    val systemApps = remember(filtered) { filtered.filter { it.isSystem } }
 
     Column(
         modifier = modifier
@@ -118,7 +118,7 @@ fun SidebarAppDrawer(
         }
 
         Spacer(Modifier.height(6.dp))
-        // 列表区占据抽屉剩余高度（抽屉本身有确定高度），保证底部「添加」按钮始终可达；
+        // 列表区占据抽屉剩余高度（抽屉本身有确定高度），保证底部「应用」按钮始终可达；
         // 不能用 heightIn(max)= 的无界约束，LazyColumn 会测得 0 高度而显示为空白。
         Box(modifier = Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp)) {
             if (state.loading) {
@@ -126,7 +126,7 @@ fun SidebarAppDrawer(
                     color = Teal,
                     modifier = Modifier.size(20.dp).align(Alignment.Center)
                 )
-            } else if (thirdPartyApps.isEmpty() && systemApps.isEmpty()) {
+            } else if (filtered.isEmpty()) {
                 Text(
                     stringResource(R.string.no_apps),
                     color = TextSecondary,
@@ -138,29 +138,12 @@ fun SidebarAppDrawer(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    items(thirdPartyApps, key = { it.packageName }) { app ->
-                        AppSelectRow(app, app.packageName in selected) { checked ->
-                            selected = if (checked) selected + app.packageName else selected - app.packageName
-                        }
-                    }
-                    if (thirdPartyApps.isNotEmpty() && systemApps.isNotEmpty()) {
-                        item(key = "system-divider") {
-                            Column(modifier = Modifier.padding(vertical = 5.dp)) {
-                                Box(
-                                    Modifier.fillMaxWidth().height(1.dp)
-                                        .background(Color.White.copy(alpha = 0.12f))
-                                )
-                                Text(
-                                    stringResource(R.string.system_apps),
-                                    color = TextSecondary,
-                                    fontSize = 10.sp,
-                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                    items(systemApps, key = { it.packageName }) { app ->
-                        AppSelectRow(app, app.packageName in selected) { checked ->
+                    items(filtered, key = { it.packageName }) { app ->
+                        AppSelectRow(
+                            app = app,
+                            checked = app.packageName in selected,
+                            locked = app.packageName in lockedPackages
+                        ) { checked ->
                             selected = if (checked) selected + app.packageName else selected - app.packageName
                         }
                     }
@@ -173,19 +156,17 @@ fun SidebarAppDrawer(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(9.dp))
-                .background(if (selected.isEmpty()) Color(0x33FFFFFF) else Teal.copy(alpha = 0.85f))
-                .clickable(enabled = selected.isNotEmpty()) {
-                    onAdd(state.apps.filter { it.packageName in selected })
-                    selected = emptySet()
+                .background(Teal.copy(alpha = 0.85f))
+                .clickable {
+                    onApply(state.apps.filter { it.packageName in selected })
                     query = ""
                 }
                 .padding(vertical = 7.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                if (selected.isEmpty()) stringResource(R.string.select_apps)
-                else stringResource(R.string.add_count, selected.size),
-                color = if (selected.isEmpty()) TextSecondary else Color(0xFF062421),
+                stringResource(R.string.apply_count, selected.size),
+                color = Color(0xFF062421),
                 fontSize = 12.sp
             )
         }
@@ -193,19 +174,25 @@ fun SidebarAppDrawer(
 }
 
 @Composable
-private fun AppSelectRow(app: AppInfo, checked: Boolean, onToggle: (Boolean) -> Unit) {
+private fun AppSelectRow(
+    app: AppInfo,
+    checked: Boolean,
+    locked: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(9.dp))
             .background(if (checked) Purple.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.03f))
-            .clickable { onToggle(!checked) }
+            .clickable(enabled = !locked) { onToggle(!checked) }
             .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = checked,
             onCheckedChange = onToggle,
+            enabled = !locked,
             colors = CheckboxDefaults.colors(checkedColor = Teal, uncheckedColor = TextSecondary),
             modifier = Modifier.size(24.dp)
         )

@@ -32,7 +32,6 @@ import kotlin.math.roundToInt
 class SidebarWindow(
     private val service: Service,
     private val expanded: StateFlow<Boolean>,
-    private val editing: StateFlow<Boolean>,
     private val configVersion: StateFlow<Int>,
     private val onAction: (SidebarAction) -> Unit
 ) {
@@ -53,7 +52,6 @@ class SidebarWindow(
             MySidebarTheme {
                 SidebarRoot(
                     expandedState = expanded,
-                    editingState = editing,
                     configVersion = configVersion,
                     screenHeightProvider = { screenHeightPx },
                     apps = AppContainer.apps,

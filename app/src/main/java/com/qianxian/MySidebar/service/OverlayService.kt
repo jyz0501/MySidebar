@@ -56,7 +56,6 @@ class OverlayService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var idleStopRunnable: Runnable? = null
     private val expanded = MutableStateFlow(false)
-    private val editing = MutableStateFlow(false)
     private val configVersion = MutableStateFlow(0)
 
     private lateinit var windowManager: WindowManager
@@ -82,7 +81,7 @@ class OverlayService : Service() {
         lastNotificationKey = notificationKey(settings)
         ServiceBridge.overlayRunning.value = true
 
-        sidebarWindow = SidebarWindow(this, expanded, editing, configVersion, ::handleAction)
+        sidebarWindow = SidebarWindow(this, expanded, configVersion, ::handleAction)
         val owner = OverlayLifecycleOwner().also { it.onCreate() }
         lifecycleOwner = owner
         val panel = sidebarWindow.createPanelView(owner)
@@ -148,7 +147,6 @@ class OverlayService : Service() {
                 .distinctUntilChanged()
                 .collect { (preview, demo, onboarding) ->
                     if (preview) {
-                        editing.value = false
                         expanded.value = false
                         ServiceBridge.closePickerDrawer()
                     }
@@ -295,7 +293,6 @@ class OverlayService : Service() {
             if (settings.vibrationEnabled) vibrateShort()
         }
         refreshPanelTouchFlags()
-        if (!target) editing.value = false
     }
 
     /** 唤出时极短振动反馈，与截图「振动」开关一致；无振动硬件时静默跳过。 */
@@ -423,26 +420,22 @@ class OverlayService : Service() {
     private fun handleAction(action: SidebarAction) {
         when (action) {
             SidebarAction.Close -> setExpanded(false)
-            SidebarAction.ToggleEdit -> {
-                if (!AppContainer.settings.current().lockItems) editing.value = !editing.value
-                else Toast.makeText(this, getString(R.string.toast_items_locked), Toast.LENGTH_SHORT).show()
-            }
             SidebarAction.OpenPicker -> {
                 // 侧边栏上侧滑 / 加号按钮：直接在侧边栏旁展开添加抽屉。
                 ServiceBridge.openPickerDrawer()
                 SidebarSound.playDrawer()
             }
             SidebarAction.ClosePicker -> ServiceBridge.closePickerDrawer()
-            is SidebarAction.AddApps -> {
+            is SidebarAction.ApplyApps -> {
+                // 抽屉勾选结果即最终侧边栏应用集合：取消勾选移除，新勾选追加到末尾。
+                val chosen = action.packages.toSet()
+                val labels = action.packages.zip(action.labels).toMap()
                 AppContainer.settings.update { current ->
-                    val added = action.packages.mapIndexed { index, pkg ->
-                        IconEntry(pkg, action.labels.getOrNull(index).orEmpty())
-                    }
-                    current.copy(
-                        icons = (current.icons + added)
-                            .distinctBy { it.packageName }
-                            .take(40)
-                    )
+                    val kept = current.icons.filter { it.locked || it.packageName in chosen }
+                    val keptPackages = kept.map { it.packageName }.toSet()
+                    val added = action.packages.filterNot { it in keptPackages }
+                        .map { IconEntry(it, labels[it].orEmpty()) }
+                    current.copy(icons = (kept + added).take(40))
                 }
                 ServiceBridge.closePickerDrawer()
             }
@@ -459,22 +452,6 @@ class OverlayService : Service() {
                 } else if (!AppContainer.apps.launch(action.packageName, action.component)) {
                     Toast.makeText(this, getString(R.string.toast_launch_failed), Toast.LENGTH_SHORT).show()
                 }
-            }
-            is SidebarAction.Remove -> AppContainer.settings.update { current ->
-                val target = current.icons.firstOrNull { it.packageName == action.packageName }
-                    ?: return@update current
-                if (target.locked) {
-                    current
-                } else {
-                    current.copy(icons = current.icons.filterNot { it.packageName == action.packageName })
-                }
-            }
-            is SidebarAction.ToggleLock -> AppContainer.settings.update { current ->
-                current.copy(
-                    icons = current.icons.map {
-                        if (it.packageName == action.packageName) it.copy(locked = !it.locked) else it
-                    }
-                )
             }
             is SidebarAction.Move -> AppContainer.settings.update { current ->
                 val list = current.icons.toMutableList()

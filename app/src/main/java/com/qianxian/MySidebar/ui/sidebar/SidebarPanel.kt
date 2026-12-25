@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -82,14 +81,11 @@ import kotlin.math.roundToInt
 
 sealed interface SidebarAction {
     data object Close : SidebarAction
-    data object ToggleEdit : SidebarAction
     data object OpenPicker : SidebarAction
     data object ClosePicker : SidebarAction
-    data class AddApps(val packages: List<String>, val labels: List<String>) : SidebarAction
+    data class ApplyApps(val packages: List<String>, val labels: List<String>) : SidebarAction
     data object OpenSettings : SidebarAction
     data class Launch(val packageName: String, val component: String? = null) : SidebarAction
-    data class Remove(val packageName: String) : SidebarAction
-    data class ToggleLock(val packageName: String) : SidebarAction
     data class Move(val packageName: String, val delta: Int) : SidebarAction
 }
 
@@ -100,7 +96,6 @@ sealed interface SidebarAction {
 @Composable
 fun SidebarRoot(
     expandedState: StateFlow<Boolean>,
-    editingState: StateFlow<Boolean>,
     configVersion: StateFlow<Int>,
     screenHeightProvider: () -> Int,
     apps: AppRepository,
@@ -108,7 +103,6 @@ fun SidebarRoot(
 ) {
     val settings by AppContainer.settings.settings.collectAsState()
     val expanded by expandedState.collectAsState()
-    val editing by editingState.collectAsState()
     val version by configVersion.collectAsState()
     val preview by ServiceBridge.previewMode.collectAsState()
     val demo by ServiceBridge.demoActive.collectAsState()
@@ -199,10 +193,11 @@ fun SidebarRoot(
                         width = drawerWidth,
                         height = panelHeight,
                         existingPackages = settings.icons.map { it.packageName }.toSet(),
+                        lockedPackages = settings.icons.filter { it.locked }.map { it.packageName }.toSet(),
                         onClose = { onAction(SidebarAction.ClosePicker) },
-                        onAdd = { picked ->
+                        onApply = { picked ->
                             onAction(
-                                SidebarAction.AddApps(
+                                SidebarAction.ApplyApps(
                                     packages = picked.map { it.packageName },
                                     labels = picked.map { it.label }
                                 )
@@ -213,7 +208,6 @@ fun SidebarRoot(
 
                 SidebarPanel(
                     settings = settings,
-                    editing = editing,
                     apps = apps,
                     modifier = Modifier
                         .width(settings.panelWidthDp.dp)
@@ -226,10 +220,11 @@ fun SidebarRoot(
                         width = drawerWidth,
                         height = panelHeight,
                         existingPackages = settings.icons.map { it.packageName }.toSet(),
+                        lockedPackages = settings.icons.filter { it.locked }.map { it.packageName }.toSet(),
                         onClose = { onAction(SidebarAction.ClosePicker) },
-                        onAdd = { picked ->
+                        onApply = { picked ->
                             onAction(
-                                SidebarAction.AddApps(
+                                SidebarAction.ApplyApps(
                                     packages = picked.map { it.packageName },
                                     labels = picked.map { it.label }
                                 )
@@ -247,8 +242,9 @@ private fun PickerDrawer(
     width: androidx.compose.ui.unit.Dp,
     height: androidx.compose.ui.unit.Dp,
     existingPackages: Set<String>,
+    lockedPackages: Set<String>,
     onClose: () -> Unit,
-    onAdd: (List<AppInfo>) -> Unit
+    onApply: (List<AppInfo>) -> Unit
 ) {
     // 抽屉内容至少容纳标题 + 搜索 + 列表 + 添加按钮（约 220dp）；
     // 侧边栏高度调低时按最小高度展开，避免按钮被裁剪。
@@ -262,8 +258,9 @@ private fun PickerDrawer(
         Box(modifier = Modifier.widthIn(min = 200.dp)) {
             SidebarAppDrawer(
                 existingPackages = existingPackages,
+                lockedPackages = lockedPackages,
                 onClose = onClose,
-                onAdd = onAdd,
+                onApply = onApply,
                 modifier = Modifier.height(drawerHeight)
             )
         }
@@ -273,7 +270,6 @@ private fun PickerDrawer(
 @Composable
 private fun SidebarPanel(
     settings: SidebarSettings,
-    editing: Boolean,
     apps: AppRepository,
     modifier: Modifier,
     onAction: (SidebarAction) -> Unit
@@ -284,7 +280,7 @@ private fun SidebarPanel(
     var draggingPackage by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableStateOf(0f) }
     val currentIcons by rememberUpdatedState(settings.icons)
-    val currentEditing by rememberUpdatedState(editing)
+    val currentLockItems by rememberUpdatedState(settings.lockItems)
 
     LaunchedEffect(settings.panelWidthDp) { itemHeightPx = 0f }
 
@@ -307,20 +303,18 @@ private fun SidebarPanel(
         Column(
             modifier = Modifier
                 .weight(1f)
-                // 长按进入编辑并原地拖拽排序；未触发长按时不消费事件，列表仍可正常滚动。
+                // 长按仅触发原地拖拽排序；未触发长按时不消费事件，列表仍可正常滚动。
                 .pointerInput(Unit) {
                     var draggedPkg: String? = null
                     var accumulated = 0f
                     detectDragGesturesAfterLongPress(
                         onDragStart = { offset ->
-                            // 长按即进入编辑模式；若落点是可编辑图标，则同时开始拖拽。
-                            if (!currentEditing) onAction(SidebarAction.ToggleEdit)
                             val list = currentIcons
                             val height = (itemHeightPx + 2.dp.toPx()).coerceAtLeast(1f)
                             val index = ((offset.y + scrollState.value) / height)
                                 .toInt()
                                 .coerceIn(0, list.lastIndex.coerceAtLeast(0))
-                            if (list.isEmpty() || list[index].locked) {
+                            if (currentLockItems || list.isEmpty() || list[index].locked) {
                                 draggedPkg = null
                             } else {
                                 draggedPkg = list[index].packageName
@@ -379,7 +373,6 @@ private fun SidebarPanel(
                 settings.icons.forEach { entry ->
                     SidebarIconItem(
                         entry = entry,
-                        editing = editing,
                         apps = apps,
                         widthDp = settings.panelWidthDp,
                         dragging = draggingPackage == entry.packageName,
@@ -419,7 +412,6 @@ private fun SidebarPanel(
 @Composable
 private fun SidebarIconItem(
     entry: IconEntry,
-    editing: Boolean,
     apps: AppRepository,
     widthDp: Int,
     dragging: Boolean,
@@ -459,15 +451,8 @@ private fun SidebarIconItem(
                 modifier = Modifier
                     .size(boxSize)
                     .clip(RoundedCornerShape(15.dp))
-                    .background(
-                        if (editing) Color.White.copy(alpha = 0.11f)
-                        else Color.White.copy(alpha = 0.05f)
-                    )
-                    .clickable {
-                        // 编辑态点一下图标即退出编辑，不再依赖顶部完成按钮。
-                        if (editing) onAction(SidebarAction.ToggleEdit)
-                        else onAction(SidebarAction.Launch(entry.packageName, entry.component))
-                    },
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .clickable { onAction(SidebarAction.Launch(entry.packageName, entry.component)) },
                 contentAlignment = Alignment.Center
             ) {
                 if (icon != null) {
@@ -497,25 +482,6 @@ private fun SidebarIconItem(
                 }
             }
 
-            if (editing && !entry.locked) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-5).dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE74C3C))
-                        .clickable { onAction(SidebarAction.Remove(entry.packageName)) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.cd_delete, label),
-                        tint = Color.White,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
-            }
         }
 
         if (widthDp >= 62) {
