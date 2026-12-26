@@ -199,7 +199,6 @@ fun SidebarRoot(
                         height = panelHeight,
                         existingPackages = settings.icons.map { it.packageName }.toSet(),
                         colors = colors,
-                        locked = settings.lockItems,
                         onClose = { onAction(SidebarAction.ClosePicker) },
                         onApply = { picked ->
                             onAction(
@@ -228,7 +227,6 @@ fun SidebarRoot(
                         height = panelHeight,
                         existingPackages = settings.icons.map { it.packageName }.toSet(),
                         colors = colors,
-                        locked = settings.lockItems,
                         onClose = { onAction(SidebarAction.ClosePicker) },
                         onApply = { picked ->
                             onAction(
@@ -251,7 +249,6 @@ private fun PickerDrawer(
     height: androidx.compose.ui.unit.Dp,
     colors: SidebarThemeColors,
     existingPackages: Set<String>,
-    locked: Boolean,
     onClose: () -> Unit,
     onApply: (List<AppInfo>) -> Unit
 ) {
@@ -268,7 +265,6 @@ private fun PickerDrawer(
             SidebarAppDrawer(
                 colors = colors,
                 existingPackages = existingPackages,
-                locked = locked,
                 onClose = onClose,
                 onApply = onApply,
                 modifier = Modifier.height(drawerHeight)

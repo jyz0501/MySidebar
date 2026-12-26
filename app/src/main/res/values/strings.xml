@@ -27,7 +27,7 @@
     <string name="theme_auto">自动</string>
     <string name="theme_light">明亮</string>
     <string name="theme_dark">暗色</string>
-    <string name="setting_lock_items">锁定项目</string>
+    <string name="setting_lock_items">锁定项目（仅禁止拖动排序）</string>
     <string name="section_edge_gesture">边缘滑动设置</string>
     <string name="setting_sensitivity">灵敏度</string>
     <string name="setting_position">位置</string>

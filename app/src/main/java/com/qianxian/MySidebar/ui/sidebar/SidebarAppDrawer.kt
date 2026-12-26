@@ -62,7 +62,6 @@ private data class DrawerApps(val loading: Boolean = true, val apps: List<AppInf
 fun SidebarAppDrawer(
     colors: SidebarThemeColors,
     existingPackages: Set<String>,
-    locked: Boolean = false,
     onClose: () -> Unit,
     onApply: (List<AppInfo>) -> Unit,
     modifier: Modifier = Modifier
@@ -164,8 +163,7 @@ fun SidebarAppDrawer(
                         AppSelectRow(
                             app = app,
                             colors = colors,
-                            checked = app.packageName in selected,
-                            locked = locked
+                            checked = app.packageName in selected
                         ) { checked ->
                             selected = if (checked) selected + app.packageName else selected - app.packageName
                         }
@@ -190,8 +188,7 @@ fun SidebarAppDrawer(
                         AppSelectRow(
                             app = app,
                             colors = colors,
-                            checked = app.packageName in selected,
-                            locked = locked
+                            checked = app.packageName in selected
                         ) { checked ->
                             selected = if (checked) selected + app.packageName else selected - app.packageName
                         }
@@ -227,7 +224,6 @@ private fun AppSelectRow(
     app: AppInfo,
     colors: SidebarThemeColors,
     checked: Boolean,
-    locked: Boolean,
     onToggle: (Boolean) -> Unit
 ) {
     Row(
@@ -235,14 +231,13 @@ private fun AppSelectRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(9.dp))
             .background(if (checked) colors.rowSelected else colors.rowBackground)
-            .clickable(enabled = !locked) { onToggle(!checked) }
+            .clickable { onToggle(!checked) }
             .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = checked,
             onCheckedChange = onToggle,
-            enabled = !locked,
             colors = CheckboxDefaults.colors(checkedColor = Teal, uncheckedColor = colors.secondary),
             modifier = Modifier.size(24.dp)
         )

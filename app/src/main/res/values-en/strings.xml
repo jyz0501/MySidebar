@@ -27,7 +27,7 @@
     <string name="theme_auto">Auto</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="setting_lock_items">Lock items</string>
+    <string name="setting_lock_items">Lock items (drag only)</string>
     <string name="section_edge_gesture">Edge gestures</string>
     <string name="setting_sensitivity">Sensitivity</string>
     <string name="setting_position">Position</string>
