@@ -32,10 +32,10 @@
 build_apk.bat
 ```
 
-产出文件名形如：`轻边栏_v1.0.3_202611121933_v2v3调试签名.apk`
+产出文件名形如：`MySidebar_v1.2.7_20261229_v2v3.apk`（纯 ASCII，避免中文路径兼容问题）
 - **版本**取自 `version.properties`（`major.minor.patch`，各 0–9）
-- **时间**为构建时刻 `yyyyMMddHHmm`
-- **签名情况**：`v2v3已签名`（配置了 keystore）或 `v2v3调试签名`（无 keystore，回退 debug）
+- **日期**为构建当天 `yyyyMMdd`
+- **签名方案**：`v2v3`（v1/v2/v3 均启用；未配置 keystore 时回退 debug 证书）
 
 ### 远程自动构建脚本
 仓库根目录的 `build_remote.bat`（Windows，需安装并登录 `gh`）一键触发云端构建并取回 APK：

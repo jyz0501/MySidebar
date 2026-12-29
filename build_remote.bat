@@ -95,14 +95,9 @@ if not defined APK (
     exit /b 1
 )
 
-:: 从云端产物名解析签名标识，例如 轻边栏_v1.2.7_v2v3已签名.apk
-for %%F in ("!APK!") do set "APKNAME=%%~nxF"
-set "SIGN=!APKNAME:轻边栏_v%VER%_=!"
-set "SIGN=!SIGN:.apk=!"
-if "%SIGN%"=="%APKNAME%" set "SIGN=remote"
-
-for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMddHHmm"') do set "TS=%%i"
-set "OUT=轻边栏_v%VER%_%TS%_%SIGN%.apk"
+:: 统一按纯 ASCII 命名归档，例如 MySidebar_v1.2.7_20261229_v2v3.apk
+for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do set "TS=%%i"
+set "OUT=MySidebar_v%VER%_%TS%_v2v3.apk"
 if not exist "%CD%\dist" mkdir "%CD%\dist"
 copy /Y "!APK!" "%CD%\dist\%OUT%" >nul
 rmdir /s /q "%TMPDIR%"

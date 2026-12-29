@@ -2,8 +2,8 @@
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 
-:: 应用名（用于产出文件名）
-set APPNAME=轻边栏
+:: 应用名（用于产出文件名，保持纯 ASCII 避免路径兼容问题）
+set APPNAME=MySidebar
 
 :: 读取 version.properties 的三段版本
 set MAJOR=
@@ -20,20 +20,16 @@ if not defined MAJOR (
 )
 set VER=%MAJOR%.%MINOR%.%PATCH%
 
-:: 构建时间 yyyyMMddHHmm
-for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMddHHmm"') do set TS=%%i
+:: 构建日期 yyyyMMdd
+for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do set TS=%%i
 
-:: 签名情况：存在 keystore.properties 视为正式签名(v2/v3)，否则回退 debug 签名(v2/v3)
-if exist "%CD%\keystore.properties" (
-    set SIGN=v2v3已签名
-) else (
-    set SIGN=v2v3调试签名
-)
+:: 签名方案标识（v1/v2/v3 均启用；有无 keystore 只影响证书，不影响文件名）
+set SIGN=v2v3
 
 set OUT=%APPNAME%_v%VER%_%TS%_%SIGN%.apk
 
 echo ==================================================
-echo   轻边栏 构建  v%VER%  签名:%SIGN%  时间:%TS%
+echo   MySidebar 构建  v%VER%  签名:%SIGN%  日期:%TS%
 echo ==================================================
 
 call gradlew.bat assembleRelease --no-daemon --console=plain

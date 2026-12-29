@@ -50,37 +50,31 @@ jobs:
             } > keystore.properties
           fi
 
-      - name: Read version & signing label
+      - name: Read version
         id: meta
-        env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           major=$(grep '^major=' version.properties | cut -d= -f2)
           minor=$(grep '^minor=' version.properties | cut -d= -f2)
           patch=$(grep '^patch=' version.properties | cut -d= -f2)
           echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
           echo "tag=v$major.$minor.$patch" >> "$GITHUB_OUTPUT"
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "sign=v2v3已签名" >> "$GITHUB_OUTPUT"
-          else
-            echo "sign=v2v3调试签名" >> "$GITHUB_OUTPUT"
-          fi
+          echo "date=$(date +%Y%m%d)" >> "$GITHUB_OUTPUT"
 
       - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon || ./gradlew assembleRelease --no-daemon
 
       - name: Copy APK to dist
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk \
-            "dist/轻边栏_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.sign }}.apk"
+            "dist/MySidebar_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.date }}_v2v3.apk"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: 轻边栏 v${{ steps.meta.outputs.version }}
-          files: "dist/轻边栏_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.sign }}.apk"
+          files: "dist/MySidebar_v${{ steps.meta.outputs.version }}_${{ steps.meta.outputs.date }}_v2v3.apk"
           draft: ${{ github.event.inputs.draft == 'true' }}
           prerelease: false
           generate_release_notes: true
