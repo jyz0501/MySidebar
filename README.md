@@ -37,12 +37,21 @@ build_apk.bat
 - **时间**为构建时刻 `yyyyMMddHHmm`
 - **签名情况**：`v2v3已签名`（配置了 keystore）或 `v2v3调试签名`（无 keystore，回退 debug）
 
+### 远程自动构建脚本
+仓库根目录的 `build_remote.bat`（Windows，需安装并登录 `gh`）一键触发云端构建并取回 APK：
+
+```bat
+build_remote.bat
+```
+
+流程：推送本地已提交改动到 `main`（若已是最新则手动触发 `build.yml`）→ 等待 GitHub Actions 完成 → 下载 `app-release` 产物并按本地规范命名到 `dist/`。云端配置了 `KEYSTORE_*` secrets 时使用正式签名，可覆盖安装；未配置时回退 debug 签名。
+
 ### Gradle / CI
 ```bash
 ./gradlew assembleRelease     # 生成 release 包
 ./gradlew bumpVersion         # 递增版本号（versionCode = major*1000 + minor*100 + patch）
 ```
-GitHub Actions（`.github/workflows/build.yml`）在 push/PR 时于 Ubuntu + JDK17 自动构建并上传 APK 产物；无 keystore 时回退 debug 签名。
+GitHub Actions（`.github/workflows/build.yml`）在 push/PR 时于 Ubuntu + JDK17 自动构建并上传 APK 产物；`.github/workflows/release.yml` 在打 `v*` 标签时创建 GitHub Release。
 
 ### 签名
 启用 APK Signature Scheme **v1 / v2 / v3**。仓库不包含签名文件：复制 `keystore.properties.example` 为 `keystore.properties` 并填写：
