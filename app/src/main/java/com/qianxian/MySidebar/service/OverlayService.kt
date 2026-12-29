@@ -443,7 +443,11 @@ class OverlayService : Service() {
             is SidebarAction.Launch -> {
                 setExpanded(false)
                 if (!AppContainer.apps.isInstalled(action.packageName)) {
-                    // 应用被卸载或从未安装：只提示，不抛异常。
+                    // 应用被卸载或从未安装：提示并顺手清理残留图标，不抛异常。
+                    AppContainer.apps.invalidateIcon(action.packageName)
+                    scope.launch {
+                        AppContainer.settings.pruneMissingIcons(AppContainer.apps, action.packageName)
+                    }
                     Toast.makeText(
                         this,
                         getString(R.string.app_not_installed, AppContainer.apps.labelFor(action.packageName)),

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -160,5 +161,30 @@ class SettingsRepository(
         if (_settings.value.icons.isNotEmpty()) return
         val defaults = apps.defaultIconEntries()
         if (defaults.isNotEmpty()) update { it.copy(icons = defaults) }
+    }
+
+    /**
+     * 清理已卸载应用的图标，避免残留占位圆圈。
+     * [removedPackage] 非空时按包名精确移除（卸载广播到达时包可能尚未完全移除），
+     * 否则对现有图标逐一校验安装状态；结果立即同步内存并落盘。
+     */
+    suspend fun pruneMissingIcons(apps: AppRepository, removedPackage: String? = null) {
+        withContext(Dispatchers.IO) {
+            val current = _settings.value
+            if (current.icons.isEmpty()) return@withContext
+            val kept = current.icons.filter { entry ->
+                if (removedPackage != null) entry.packageName != removedPackage
+                else apps.isInstalled(entry.packageName)
+            }
+            if (kept.size == current.icons.size) return@withContext
+            val next = current.copy(icons = kept).sanitized()
+            _settings.value = next
+            val json = ConfigExporter.encode(next)
+            try {
+                context.sidebarDataStore.edit { it[CONFIG_KEY] = json }
+            } catch (t: Throwable) {
+                Log.w(TAG, "prune uninstalled icons failed", t)
+            }
+        }
     }
 }

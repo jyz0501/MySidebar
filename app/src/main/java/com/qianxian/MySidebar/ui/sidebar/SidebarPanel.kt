@@ -116,6 +116,10 @@ fun SidebarRoot(
     // 演示态与常驻预览态相互独立：演示结束只复位 demo，不会关掉外观页预览。
     val shown = expanded || preview || demo
     val passThrough = preview || demo
+    // 兜底清理：即使卸载广播被 ROM 拦截，每次唤出侧边栏也会剔除已不存在的图标。
+    LaunchedEffect(shown) {
+        if (shown) AppContainer.settings.pruneMissingIcons(apps)
+    }
     val progress = animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = tween(settings.animationDurationMs, easing = FastOutSlowInEasing),

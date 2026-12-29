@@ -24,6 +24,7 @@ object AppContainer {
         settings // 触发初始化，尽早读回配置
         scope.launch {
             runCatching { settings.ensureDefaults(apps) }
+            runCatching { settings.pruneMissingIcons(apps) }
         }
     }
 }

@@ -94,6 +94,11 @@ class AppRepository(private val context: Context) {
         bitmap
     }
 
+    /** 应用卸载或更新后丢弃旧图标缓存，避免重装后显示过期图标。 */
+    fun invalidateIcon(packageName: String) {
+        iconCache.remove(packageName)
+    }
+
     fun labelFor(packageName: String): String = try {
         packageManager.getApplicationLabel(
             packageManager.getApplicationInfo(packageName, 0)
