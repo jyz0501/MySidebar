@@ -14,3 +14,6 @@ keystore.properties
 # 构建脚本产出的 APK
 /dist/
 /*.apk
+# 本地 IDE 计划与记忆，不上传远程
+/.codebuddy/
+/.workbuddy/
