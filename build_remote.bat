@@ -53,21 +53,24 @@ if defined LOCAL_SHA if "%LOCAL_SHA%"=="%REMOTE_SHA%" (
 echo [2/4] 等待远程构建完成（约 3 分钟，最长 7 分钟）...
 for /l %%N in (1,1,42) do (
     set "RUN_ID="
-    set "RUN_STATUS="
-    set "RUN_CONCLUSION="
-    for /f "tokens=1,2,3" %%A in ('gh run list --repo %REPO% --workflow %WORKFLOW% --branch %BRANCH% --limit 1 --json databaseId,status,conclusion --jq ".[] | [.databaseId, .status, (.conclusion // empty)] | @tsv"') do (
-        if "%%A" NEQ "!BEFORE_ID!" (
-            set "RUN_ID=%%A"
-            set "RUN_STATUS=%%B"
-            set "RUN_CONCLUSION=%%C"
-        )
-    )
-    if defined RUN_ID (
-        if /i "!RUN_STATUS!"=="completed" goto BUILD_DONE
-    )
+    for /f "delims=" %%I in ('gh run list --repo %REPO% --workflow %WORKFLOW% --branch %BRANCH% --limit 1 --json databaseId --jq ".[0].databaseId"') do set "RUN_ID=%%I"
+    if defined RUN_ID if "!RUN_ID!" NEQ "!BEFORE_ID!" goto BUILD_STARTED
     ping -n 11 127.0.0.1 >nul
 )
-echo 等待超时，请到 GitHub Actions 查看构建状态：https://github.com/%REPO%/actions
+echo 等待超时，未检测到新构建，请到 GitHub Actions 查看：https://github.com/%REPO%/actions
+exit /b 1
+
+:BUILD_STARTED
+echo 检测到远程构建 !RUN_ID!，等待完成...
+for /l %%N in (1,1,42) do (
+    set "RUN_STATUS="
+    set "RUN_CONCLUSION="
+    for /f "delims=" %%S in ('gh run view !RUN_ID! --json status --jq ".status"') do set "RUN_STATUS=%%S"
+    for /f "delims=" %%C in ('gh run view !RUN_ID! --json conclusion --jq ".conclusion"') do set "RUN_CONCLUSION=%%C"
+    if /i "!RUN_STATUS!"=="completed" goto BUILD_DONE
+    ping -n 11 127.0.0.1 >nul
+)
+echo 等待构建完成超时，请查看：https://github.com/%REPO%/actions/runs/!RUN_ID!
 exit /b 1
 
 :BUILD_DONE

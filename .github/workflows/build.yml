@@ -56,7 +56,8 @@ jobs:
           fi
 
       - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon
+        # GitHub CDN 偶发 403，失败时重试一次
+        run: ./gradlew assembleRelease --no-daemon || ./gradlew assembleRelease --no-daemon
 
       - name: Copy APK to dist
         run: |
