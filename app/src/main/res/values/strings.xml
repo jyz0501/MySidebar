@@ -31,7 +31,7 @@
     <string name="section_edge_gesture">边缘滑动设置</string>
     <string name="setting_sensitivity">灵敏度</string>
     <string name="setting_position">位置</string>
-    <string name="setting_vibration">振动</string>
+    <string name="setting_drawer_sound">抽屉音效</string>
     <string name="auto_start_settings">自启动设置</string>
     <string name="master_on">开</string>
     <string name="master_off">关</string>

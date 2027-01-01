@@ -47,8 +47,8 @@ data class SidebarSettings(
      * JSON 键沿用 showNotificationIcon 以保持旧配置兼容。
      */
     val showNotificationIcon: Boolean = true,
-    /** 唤出侧边栏时是否振动（对应截图「边缘滑动设置 · 振动」）。 */
-    val vibrationEnabled: Boolean = false,
+    /** 展开添加应用抽屉时是否播放滑出音效。 */
+    val drawerSoundEnabled: Boolean = true,
     /** 图标是否锁定不可拖动/删除（对应截图「侧边栏设置 · 锁定项目」）。 */
     val lockItems: Boolean = false,
     /** 设置悬浮窗配色：明亮 / 暗色。 */

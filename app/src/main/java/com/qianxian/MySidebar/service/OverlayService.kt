@@ -11,7 +11,6 @@ import android.content.res.Configuration
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.Vibrator
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
@@ -290,20 +289,8 @@ class OverlayService : Service() {
         if (!target) ServiceBridge.closePickerDrawer()
         if (target) {
             SidebarSound.play()
-            if (settings.vibrationEnabled) vibrateShort()
         }
         refreshPanelTouchFlags()
-    }
-
-    /** 唤出时极短振动反馈，与截图「振动」开关一致；无振动硬件时静默跳过。 */
-    @Suppress("DEPRECATION")
-    private fun vibrateShort() {
-        try {
-            @Suppress("MissingPermission")
-            (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.vibrate(28L)
-        } catch (_: Throwable) {
-            // 无振动硬件或权限被拒绝时不影响侧边栏。
-        }
     }
 
     /** 只有「正常展开」才接收触摸；收起态、预览态与演示态都让触摸穿透到底层应用。 */
@@ -423,7 +410,7 @@ class OverlayService : Service() {
             SidebarAction.OpenPicker -> {
                 // 侧边栏上侧滑 / 加号按钮：直接在侧边栏旁展开添加抽屉。
                 ServiceBridge.openPickerDrawer()
-                SidebarSound.playDrawer()
+                if (AppContainer.settings.current().drawerSoundEnabled) SidebarSound.playDrawer()
             }
             SidebarAction.ClosePicker -> ServiceBridge.closePickerDrawer()
             is SidebarAction.ApplyApps -> {

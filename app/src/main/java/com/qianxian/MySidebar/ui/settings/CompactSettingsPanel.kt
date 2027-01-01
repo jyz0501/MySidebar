@@ -232,8 +232,8 @@ fun CompactSettingsPanel(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                CheckBoxRow(stringResource(R.string.setting_vibration), settings.vibrationEnabled, colors) {
-                    AppContainer.settings.update { s -> s.copy(vibrationEnabled = it) }
+                CheckBoxRow(stringResource(R.string.setting_drawer_sound), settings.drawerSoundEnabled, colors) {
+                    AppContainer.settings.update { s -> s.copy(drawerSoundEnabled = it) }
                 }
             }
         }

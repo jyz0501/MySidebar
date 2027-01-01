@@ -33,7 +33,7 @@ object ConfigExporter {
             .put("triggerHeightPercent", s.triggerHeightPercent)
             .put("autoStart", s.autoStart)
             .put("showNotificationIcon", s.showNotificationIcon)
-            .put("vibrationEnabled", s.vibrationEnabled)
+            .put("drawerSoundEnabled", s.drawerSoundEnabled)
             .put("lockItems", s.lockItems)
             .put("settingsTheme", s.settingsTheme.name)
             .put("icons", icons)
@@ -82,7 +82,7 @@ object ConfigExporter {
                 triggerHeightPercent = o.optInt("triggerHeightPercent", 65),
                 autoStart = o.optBoolean("autoStart", true),
                 showNotificationIcon = o.optBoolean("showNotificationIcon", true),
-                vibrationEnabled = o.optBoolean("vibrationEnabled", false),
+                drawerSoundEnabled = o.optBoolean("drawerSoundEnabled", true),
                 lockItems = o.optBoolean("lockItems", false),
                 settingsTheme = SettingsTheme.entries.firstOrNull {
                     it.name.equals(o.optString("settingsTheme", ""), ignoreCase = true)
